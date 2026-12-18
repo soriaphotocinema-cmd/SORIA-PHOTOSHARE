@@ -2079,16 +2079,29 @@
     async function loadRemoteAlbum() {
       const q = new URLSearchParams({ action: "list" });
       if (activeFolderId) q.set("folderId", activeFolderId);
-      else if (albumCode) q.set("album", albumCode);
+      if (albumCode) q.set("album", albumCode);
+      if (isGuestView) q.set("view", "guest");
+
+      const gallery = document.getElementById("gallery");
       try {
-        const res = await fetch(`${API_URL}?${q.toString()}`);
+        const res = await fetch(`${API_URL}?${q.toString()}`, { cache: "no-store" });
         const data = await res.json();
-        if (data.ok && Array.isArray(data.photos)) {
+        if (data && data.ok && Array.isArray(data.photos)) {
           photos = data.photos;
           renderGallery();
+      } else {
+        photos = [];
+        renderGallery();
+        if (gallery) {
+          gallery.innerHTML = `<div class="empty-state">Album kosong atau belum terbaca (${data?.error || "cek folderId/album"}).</div>`;
         }
-      } catch {}
+      }
+    } catch {
+      if (gallery && !photos.length) {
+        gallery.innerHTML = `<div class="empty-state">Gagal memuat foto dari server Apps Script.</div>`;
+      }
     }
+  }
 
     initLockScreen();
     renderBrandDetail("sony");
