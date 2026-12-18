@@ -69,6 +69,7 @@
       transition: background 0.15s, border-color 0.15s;
     }
     .btn:hover { background: var(--surface-2); border-color: #3f3f4e; }
+    .btn.disabled, .btn:disabled { opacity: 0.55; pointer-events: none; }
     .btn-accent {
       background: var(--accent);
       color: #111;
@@ -598,7 +599,7 @@
   </div>
 
   <script>
-    const API_URL = "https://script.google.com/macros/s/AKfycbx8rl8OSJzb9_Kv6lkBt_WKFmHYzK6shvsffz8uvQPOrG2qStyuF1Z9vAxL5AcZW5LbMQ/exec";
+    const API_URL = "https://script.google.com/macros/s/AKfycbzchjY0rh5SOE7Eh6zVHe0xYwx3ogvSYNWb_-mPgO5GLLs_hf13KD3HZUL4aX0KsDIISw/exec";
     const DELETE_KEY = "SORIA-ADMIN-2026";
     const params = new URLSearchParams(location.search);
     const albumCode = params.get("album") || "DEMO-SORIA";
@@ -606,6 +607,7 @@
     let activeAlbumFolder = albumCode;
     let searchQuery = "";
     let lastShareUrl = location.href;
+    let isUploading = false;
     document.getElementById("albumLabel").textContent = `Album: ${activeAlbumFolder}`;
 
     function getGuestShareUrl() {
@@ -686,12 +688,12 @@
     };
 
     let photos = [
-      { name: "SPC_0101.JPG", category: "Soria Photocinema", url: "https://images.unsplash.com/photo-1519741497674-611481863552?w=1200" },
-      { name: "SPC_0102.JPG", category: "Soria Photocinema", url: "https://images.unsplash.com/photo-1511285560929-80b456fea0bc?w=1200" },
-      { name: "GRAD_0201.JPG", category: "SORIA.GRAD", url: "https://images.unsplash.com/photo-1523050854058-8df90110c9f1?w=1200" },
-      { name: "GRAD_0202.JPG", category: "SORIA.GRAD", url: "https://images.unsplash.com/photo-1627556704290-2b1f5853ff78?w=1200" },
-      { name: "SELF_0301.JPG", category: "Self Photo", url: "https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?w=1200" },
-      { name: "SELF_0302.JPG", category: "Self Photo", url: "https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=1200" }
+      { id: "demo-1", name: "SPC_0101.JPG", category: "Soria Photocinema", url: "https://images.unsplash.com/photo-1519741497674-611481863552?w=1200" },
+      { id: "demo-2", name: "SPC_0102.JPG", category: "Soria Photocinema", url: "https://images.unsplash.com/photo-1511285560929-80b456fea0bc?w=1200" },
+      { id: "demo-3", name: "GRAD_0201.JPG", category: "SORIA.GRAD", url: "https://images.unsplash.com/photo-1523050854058-8df90110c9f1?w=1200" },
+      { id: "demo-4", name: "GRAD_0202.JPG", category: "SORIA.GRAD", url: "https://images.unsplash.com/photo-1627556704290-2b1f5853ff78?w=1200" },
+      { id: "demo-5", name: "SELF_0301.JPG", category: "Self Photo", url: "https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?w=1200" },
+      { id: "demo-6", name: "SELF_0302.JPG", category: "Self Photo", url: "https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=1200" }
     ];
 
     const watermarkConfig = {
@@ -720,13 +722,17 @@
     let simCounter = 1;
 
     function stripExt(name) {
-      return name.replace(/\.[^/.]+$/, "");
+      return String(name || "").replace(/\.[^/.]+$/, "");
     }
 
     function fileToBase64(file) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
-        reader.onload = () => resolve(reader.result.split(",")[1]);
+        reader.onload = () => {
+          const out = String(reader.result || "");
+          const parts = out.split(",");
+          resolve(parts.length > 1 ? parts[1] : out);
+        };
         reader.onerror = reject;
         reader.readAsDataURL(file);
       });
@@ -868,7 +874,7 @@
       const q = searchQuery.trim().toLowerCase();
       filteredPhotos = photos.filter(p => {
         const matchCat = activeCategory === "Semua" || p.category === activeCategory;
-        const matchName = !q || stripExt(p.name).toLowerCase().includes(q) || p.name.toLowerCase().includes(q);
+        const matchName = !q || stripExt(p.name).toLowerCase().includes(q) || String(p.name || "").toLowerCase().includes(q);
         return matchCat && matchName;
       });
 
@@ -880,29 +886,34 @@
         return;
       }
 
-      el.innerHTML = filteredPhotos.map((p, idx) => `
-        <article class="card">
-          <div class="card-media" onclick="openLightbox(${idx})">
-            <img src="${p.url}" alt="${stripExt(p.name)}" loading="lazy" />
-            <span class="badge">${p.category}</span>
-          </div>
-          <div class="card-footer">
-            <span class="filename" title="${p.name}">${stripExt(p.name)}</span>
-            <div class="card-actions">
-              <a class="dl-link" href="${p.downloadUrl || p.url}" download="${p.name}" target="_blank" rel="noopener">Unduh</a>
-              ${isGuestView ? "" : `<button class="del-btn" type="button" onclick="deletePhoto(${idx})">Hapus</button>`}
+      el.innerHTML = filteredPhotos.map((p, idx) => {
+        const safeKey = encodeURIComponent(p.id || `${p.name}_${idx}`);
+        return `
+          <article class="card">
+            <div class="card-media" onclick="openLightbox(${idx})">
+              <img src="${p.url}" alt="${stripExt(p.name)}" loading="lazy" />
+              <span class="badge">${p.category || "Foto"}</span>
             </div>
-          </div>
-        </article>
-      `).join("");
+            <div class="card-footer">
+              <span class="filename" title="${p.name}">${stripExt(p.name)}</span>
+              <div class="card-actions">
+                <a class="dl-link" href="${p.downloadUrl || p.url}" download="${p.name}" target="_blank" rel="noopener">Unduh</a>
+                ${isGuestView ? "" : `<button class="del-btn" type="button" onclick="deletePhotoByKey('${safeKey}', ${idx})">Hapus</button>`}
+              </div>
+            </div>
+          </article>
+        `;
+      }).join("");
     }
 
-    async function deletePhoto(index) {
-      const target = filteredPhotos[index];
+    async function deletePhotoByKey(safeKey, fallbackIndex) {
+      const key = decodeURIComponent(safeKey || "");
+      const target = photos.find((p, i) => (p.id ? p.id === key : `${p.name}_${i}` === key)) || filteredPhotos[fallbackIndex];
       if (!target) return;
       if (!confirm(`Hapus foto "${stripExt(target.name)}"?`)) return;
 
-      if (API_URL && target.id) {
+      const isDriveId = API_URL && target.id && !String(target.id).startsWith("demo-");
+      if (isDriveId) {
         try {
           const res = await fetch(API_URL, {
             method: "POST",
@@ -923,8 +934,9 @@
         }
       }
 
+      const activeItem = filteredPhotos[currentIndex];
       photos = photos.filter(p => p !== target);
-      closeLightbox();
+      if (activeItem === target) closeLightbox();
       renderGallery();
     }
 
@@ -937,7 +949,7 @@
     function updateLightbox() {
       const item = filteredPhotos[currentIndex];
       if (!item) return;
-      document.getElementById("lbTitle").textContent = `${stripExt(item.name)} — ${item.category}`;
+      document.getElementById("lbTitle").textContent = `${stripExt(item.name)} — ${item.category || "Foto"}`;
       document.getElementById("lbImage").src = item.url;
       document.getElementById("lbImage").alt = stripExt(item.name);
       const dl = document.getElementById("lbDownload");
@@ -984,51 +996,66 @@
 
     document.getElementById("guestUpload").addEventListener("change", async (e) => {
       const files = [...e.target.files];
-      if (!files.length) return;
+      if (!files.length || isUploading) return;
 
-      for (const rawFile of files) {
-        const file = watermarkConfig.enabled
-          ? await applyWatermarkToFile(rawFile, watermarkConfig)
-          : rawFile;
+      isUploading = true;
+      const btn = document.getElementById("guestUploadBtn");
+      const origText = btn.childNodes[0]?.textContent || "+ Upload Tamu";
+      btn.classList.add("disabled");
 
-        if (!API_URL) {
-          photos.unshift({
-            name: file.name,
-            category: "Upload Tamu",
-            url: URL.createObjectURL(file)
-          });
-          continue;
-        }
+      try {
+        for (let i = 0; i < files.length; i++) {
+          const rawFile = files[i];
+          if (btn.childNodes[0]) btn.childNodes[0].textContent = `Uploading (${i + 1}/${files.length})...`;
 
-        try {
-          const base64Data = await fileToBase64(file);
-          const res = await fetch(API_URL, {
-            method: "POST",
-            body: JSON.stringify({
-              album: activeAlbumFolder,
-              subfolder: "Upload Tamu",
-              fileName: file.name,
-              mimeType: file.type,
-              base64Data
-            })
-          });
-          const result = await res.json();
-          if (result.ok && result.photo) {
-            photos.unshift(result.photo);
-          } else {
-            alert(result.error || "Upload ke Google Drive gagal.");
+          const file = watermarkConfig.enabled
+            ? await applyWatermarkToFile(rawFile, watermarkConfig)
+            : rawFile;
+
+          if (!API_URL) {
+            photos.unshift({
+              id: `local-${Date.now()}-${i}`,
+              name: file.name,
+              category: "Upload Tamu",
+              url: URL.createObjectURL(file)
+            });
+            continue;
           }
-        } catch (err) {
-          alert(`Gagal mengunggah ${file.name}: ${err.message}`);
-        }
-      }
 
-      activeCategory = "Upload Tamu";
-      document.querySelectorAll(".filter-btn").forEach(b => {
-        b.classList.toggle("active", b.dataset.cat === "Upload Tamu");
-      });
-      renderGallery();
-      e.target.value = "";
+          try {
+            const base64Data = await fileToBase64(file);
+            const res = await fetch(API_URL, {
+              method: "POST",
+              body: JSON.stringify({
+                album: activeAlbumFolder,
+                subfolder: "Upload Tamu",
+                fileName: file.name,
+                mimeType: file.type,
+                base64Data
+              })
+            });
+            const result = await res.json();
+            if (result.ok && result.photo) {
+              photos.unshift(result.photo);
+            } else {
+              alert(result.error || "Upload ke Google Drive gagal.");
+            }
+          } catch (err) {
+            alert(`Gagal mengunggah ${file.name}: ${err.message}`);
+          }
+        }
+
+        activeCategory = "Upload Tamu";
+        document.querySelectorAll(".filter-btn").forEach(b => {
+          b.classList.toggle("active", b.dataset.cat === "Upload Tamu");
+        });
+        renderGallery();
+      } finally {
+        if (btn.childNodes[0]) btn.childNodes[0].textContent = origText;
+        btn.classList.remove("disabled");
+        isUploading = false;
+        e.target.value = "";
+      }
     });
 
     // Bumper Controls & Live Preview
@@ -1225,6 +1252,7 @@
 
         if (!API_URL) {
           photos.unshift({
+            id: `tether-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
             name: file.name,
             category: "Soria Photocinema",
             url: URL.createObjectURL(file)
@@ -1263,4 +1291,113 @@
       const statusEl = document.getElementById("watchStatus");
       const dotEl = document.getElementById("watchDot");
       if (!("showDirectoryPicker" in window)) {
-        statusEl.textContent = "Browser ini tidak mendukung Auto-Watch (gunakan Chrome/
+        statusEl.textContent = "Browser ini tidak mendukung Auto-Watch (gunakan Chrome/Edge via HTTPS atau localhost).";
+        return;
+      }
+      try {
+        const dirHandle = await window.showDirectoryPicker({ mode: "read" });
+        if (watchTimer) clearInterval(watchTimer);
+        dotEl.classList.add("active");
+        statusEl.textContent = `Memantau folder: ${dirHandle.name}`;
+
+        const scan = async () => {
+          let added = 0;
+          for await (const [name, handle] of dirHandle.entries()) {
+            if (handle.kind !== "file") continue;
+            if (!/\.(jpe?g|png|webp)$/i.test(name)) continue;
+            if (knownFiles.has(name)) continue;
+
+            const file = await handle.getFile();
+            if (file.size === 0) continue;
+            knownFiles.add(name);
+
+            await uploadTetherFileToDrive(file);
+            added++;
+          }
+          if (added > 0) renderGallery();
+        };
+
+        await scan();
+        watchTimer = setInterval(scan, 2500);
+      } catch (err) {
+        statusEl.textContent = "Pemilihan folder dibatalkan.";
+      }
+    });
+
+    // Simulate Incoming Tether Shot
+    document.getElementById("simulateShotBtn").addEventListener("click", () => {
+      const urlList = [
+        "https://images.unsplash.com/photo-1522673607200-164d1b6ce486?w=1200",
+        "https://images.unsplash.com/photo-1519225421980-715cb0215aed?w=1200",
+        "https://images.unsplash.com/photo-1529636798458-92182e662485?w=1200"
+      ];
+      const num = String(simCounter++).padStart(3, "0");
+      photos.unshift({
+        id: `sim-${Date.now()}-${num}`,
+        name: `TETHER_${num}.JPG`,
+        category: "Soria Photocinema",
+        url: urlList[(simCounter - 2) % urlList.length]
+      });
+      document.getElementById("watchDot").classList.add("active");
+      document.getElementById("watchStatus").textContent = `Jepretan baru masuk: TETHER_${num}`;
+      renderGallery();
+    });
+
+    // Lightbox events
+    document.getElementById("lbClose").addEventListener("click", closeLightbox);
+    document.getElementById("lbPrev").addEventListener("click", () => stepLightbox(-1));
+    document.getElementById("lbNext").addEventListener("click", () => stepLightbox(1));
+    document.getElementById("lightboxModal").addEventListener("click", (e) => {
+      if (e.target.id === "lightboxModal") closeLightbox();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (!document.getElementById("lightboxModal").classList.contains("open")) return;
+      if (e.key === "Escape") closeLightbox();
+      if (e.key === "ArrowLeft") stepLightbox(-1);
+      if (e.key === "ArrowRight") stepLightbox(1);
+    });
+
+    // QR Modal
+    document.getElementById("openQrBtn").addEventListener("click", () => {
+      lastShareUrl = getGuestShareUrl();
+      document.getElementById("albumUrlText").textContent = lastShareUrl;
+      document.getElementById("qrImg").src = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(lastShareUrl)}`;
+      document.getElementById("qrModal").classList.add("open");
+    });
+    document.getElementById("qrClose").addEventListener("click", () => {
+      document.getElementById("qrModal").classList.remove("open");
+    });
+    document.getElementById("qrModal").addEventListener("click", (e) => {
+      if (e.target.id === "qrModal") document.getElementById("qrModal").classList.remove("open");
+    });
+    document.getElementById("copyLinkBtn").addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(lastShareUrl);
+        document.getElementById("copyLinkBtn").textContent = "Tersalin!";
+        setTimeout(() => (document.getElementById("copyLinkBtn").textContent = "Salin Tautan"), 1500);
+      } catch {}
+    });
+
+    // Remote load via Google Apps Script
+    async function loadRemoteAlbum() {
+      if (!API_URL) return;
+      try {
+        const res = await fetch(`${API_URL}?action=list&album=${encodeURIComponent(activeAlbumFolder)}`);
+        const data = await res.json();
+        if (data.ok && Array.isArray(data.photos)) {
+          photos = data.photos;
+          renderGallery();
+        }
+      } catch {}
+    }
+
+    renderBrandDetail("sony");
+    syncBumperInputs();
+    syncDriveTargetLabel();
+    renderWmPreview();
+    applyGuestViewMode();
+    renderGallery();
+    loadRemoteAlbum();
+  </script>
+</body>
+</html>
