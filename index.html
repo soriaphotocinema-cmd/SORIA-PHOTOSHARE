@@ -15,6 +15,7 @@
       --accent: #e5c07b;
       --accent-dark: #c9a259;
       --ok: #34d399;
+      --danger: #f87171;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -29,6 +30,54 @@
 
     a { color: inherit; text-decoration: none; }
     button { font: inherit; cursor: pointer; border: none; background: none; color: inherit; }
+
+    /* Passcode Gate */
+    .lock-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: radial-gradient(circle at top, #1b1914 0%, #0c0c0f 65%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .lock-screen.hidden { display: none; }
+    .lock-card {
+      width: 100%;
+      max-width: 400px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      display: grid;
+      gap: 14px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55);
+    }
+    .lock-card h2 { font-size: 20px; font-weight: 700; }
+    .lock-card h2 span { color: var(--accent); }
+    .lock-card p { font-size: 13px; color: var(--muted); line-height: 1.5; }
+    .field-input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+    }
+    .field-input:focus { outline: none; border-color: var(--accent); }
+    .msg-error { font-size: 12.5px; color: var(--danger); min-height: 18px; }
+    .msg-ok { font-size: 12.5px; color: var(--ok); min-height: 18px; }
+    .lock-links {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+    }
+    .link-btn { color: var(--accent); text-decoration: underline; }
+    .divider { height: 1px; background: var(--border); margin: 2px 0; }
 
     /* Header */
     header {
@@ -158,7 +207,7 @@
     .tether-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
     .status-text { font-size: 12px; color: var(--muted); }
 
-    /* Filters */
+    /* Drive Link & Search Bar */
     .filter-bar {
       display: flex;
       flex-wrap: wrap;
@@ -166,29 +215,19 @@
       justify-content: space-between;
       gap: 12px;
     }
-    .filters { display: flex; flex-wrap: wrap; gap: 8px; }
-    .filter-btn {
-      padding: 7px 13px;
-      border-radius: 999px;
-      font-size: 13px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--muted);
-    }
-    .filter-btn.active {
-      background: var(--accent);
-      color: #111;
-      border-color: var(--accent);
-      font-weight: 600;
-    }
     .search-input {
-      padding: 7px 12px;
+      padding: 8px 13px;
       border-radius: 999px;
       border: 1px solid var(--border);
       background: var(--surface);
       color: var(--text);
       font-size: 13px;
       min-width: 190px;
+    }
+    .drive-input {
+      border-radius: 9px;
+      flex: 1;
+      min-width: 240px;
     }
     .count-label { font-size: 13px; color: var(--muted); }
 
@@ -394,6 +433,67 @@
   </style>
 </head>
 <body>
+  <!-- Passcode Gate -->
+  <div class="lock-screen" id="lockScreen" aria-modal="true" role="dialog" aria-label="Kunci Passcode Soria Photoshare">
+    <div class="lock-card">
+      <div>
+        <h2>Soria <span>Photoshare</span></h2>
+        <p style="margin-top:4px;">Masukkan passcode untuk membuka album &amp; kontrol studio.</p>
+      </div>
+
+      <form id="unlockForm" style="display:grid;gap:10px;">
+        <input
+          class="field-input"
+          id="passcodeInput"
+          type="password"
+          placeholder="Masukkan passcode..."
+          autocomplete="current-password"
+          required
+        />
+        <button class="btn btn-accent" type="submit" style="justify-content:center;">Buka Website</button>
+      </form>
+
+      <div class="msg-error" id="lockError"></div>
+      <div class="msg-ok" id="lockSuccess"></div>
+
+      <div class="lock-links">
+        <button class="link-btn" id="toggleForgotBtn" type="button">Lupa password / Kirim ke email</button>
+        <button class="link-btn" id="toggleResetBtn" type="button">Ganti passcode</button>
+      </div>
+
+      <!-- Panel Lupa Password via Email -->
+      <div id="forgotPanel" style="display:none;gap:8px;" class="divider-wrap">
+        <div class="divider"></div>
+        <p style="font-size:12px;margin-top:8px;">Kirim pemulihan passcode ke email terdaftar:</p>
+        <input
+          class="field-input"
+          id="recoveryEmailInput"
+          type="email"
+          placeholder="email@studio.com"
+        />
+        <button class="btn" id="sendRecoveryBtn" type="button" style="justify-content:center;margin-top:6px;">
+          Kirim Pemulihan Email
+        </button>
+      </div>
+
+      <!-- Panel Ganti Passcode Lokal -->
+      <div id="resetPanel" style="display:none;gap:8px;">
+        <div class="divider"></div>
+        <p style="font-size:12px;margin-top:8px;">Setel passcode baru di perangkat ini:</p>
+        <input
+          class="field-input"
+          id="newPasscodeInput"
+          type="password"
+          placeholder="Passcode baru (min. 4 karakter)"
+          style="margin-top:6px;"
+        />
+        <button class="btn" id="saveNewPasscodeBtn" type="button" style="justify-content:center;margin-top:6px;">
+          Simpan Passcode Baru
+        </button>
+      </div>
+    </div>
+  </div>
+
   <header>
     <div class="header-inner">
       <div class="brand">
@@ -409,6 +509,7 @@
         </label>
         <button class="btn" id="openQrBtn" type="button">QR Album</button>
         <button class="btn" id="toggleTetherBtn" type="button">Camera Hub</button>
+        <button class="btn" id="lockNowBtn" type="button">Kunci</button>
         <a class="btn btn-wa" href="https://wa.me/6289529117442?text=Halo%20min%20Soria,%20saya%20mau%20tanya%20soal%20album%20photoshare." target="_blank" rel="noopener">
           WA 089529117442
         </a>
@@ -441,14 +542,16 @@
       </div>
     </section>
 
-    <!-- Filters -->
+    <!-- Paste Link Drive & Search -->
     <div class="filter-bar">
-      <div class="filters" id="filterBar">
-        <button class="filter-btn active" data-cat="Semua" type="button">Semua</button>
-        <button class="filter-btn" data-cat="Soria Photocinema" type="button">Soria Photocinema</button>
-        <button class="filter-btn" data-cat="SORIA.GRAD" type="button">SORIA.GRAD</button>
-        <button class="filter-btn" data-cat="Self Photo" type="button">Self Photo</button>
-        <button class="filter-btn" data-cat="Upload Tamu" type="button">Upload Tamu</button>
+      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;flex:1;">
+        <input
+          class="search-input drive-input"
+          id="driveLinkInput"
+          type="text"
+          placeholder="Paste link atau ID folder Google Drive tujuan..."
+        />
+        <button class="btn btn-accent" id="loadDriveLinkBtn" type="button">Muat Folder</button>
       </div>
       <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;">
         <input class="search-input" id="searchInput" type="search" placeholder="Cari nama foto..." />
@@ -479,9 +582,9 @@
             <h3>Folder Tujuan Otomatis</h3>
             <select id="albumSelect" class="btn" style="width:100%;margin-top:6px;">
               <option value="DEMO-SORIA">DEMO-SORIA</option>
-              <option value="WED-01">WED-01 (Soria Photocinema)</option>
-              <option value="GRAD-02">GRAD-02 (SORIA.GRAD)</option>
-              <option value="SELF-03">SELF-03 (Self Photo)</option>
+              <option value="WED-01">WED-01</option>
+              <option value="GRAD-02">GRAD-02</option>
+              <option value="SELF-03">SELF-03</option>
             </select>
             <div class="status-text" id="driveTargetInfo" style="margin-top:8px;">
               Target: album terpilih / Upload Tamu
@@ -599,20 +702,156 @@
   </div>
 
   <script>
-    const API_URL = "https://script.google.com/macros/s/AKfycbz91EXHXA67to9tDqpnVZtofy1iIHd4FQwbyr7Agnd-LFQv3Htlw80hp9LgXgB8sk4g/exec";
+    const API_URL = "https://script.google.com/macros/s/AKfycbx0klU6ujNgOMvv8IkxdENIuSntLOMi7HtyI_JuE_70a0LhrGm36I9ixDhtlzPyEd6j7g/exec";
     const DELETE_KEY = "SORIA-ADMIN-2026";
+    const DEFAULT_PASSCODE = "SORIA2026";
+    const RECOVERY_EMAIL_DEFAULT = "soriaphotocinema@gmail.com";
+    const PASSCODE_STORAGE_KEY = "SORIA_PHOTOSHARE_PASSCODE";
+    const SESSION_UNLOCK_KEY = "SORIA_PHOTOSHARE_UNLOCKED";
+
     const params = new URLSearchParams(location.search);
     const albumCode = params.get("album") || "DEMO-SORIA";
     const isGuestView = params.get("view") === "guest" || params.get("view") === "1";
+
     let activeAlbumFolder = albumCode;
+    let activeFolderId = extractFolderIdClient(params.get("folderId") || "");
     let searchQuery = "";
     let lastShareUrl = location.href;
     let isUploading = false;
+
     document.getElementById("albumLabel").textContent = `Album: ${activeAlbumFolder}`;
+    document.getElementById("recoveryEmailInput").value = RECOVERY_EMAIL_DEFAULT;
+    if (activeFolderId) {
+      document.getElementById("driveLinkInput").value = activeFolderId;
+    }
+
+    function extractFolderIdClient(input) {
+      const raw = String(input || "").trim();
+      if (!raw) return "";
+      const m = raw.match(/\/folders\/([a-zA-Z0-9_-]+)/);
+      if (m) return m[1];
+      const q = raw.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+      if (q) return q[1];
+      return /^[a-zA-Z0-9_-]{15,}$/.test(raw) ? raw : "";
+    }
+
+    function getActivePasscode() {
+      return localStorage.getItem(PASSCODE_STORAGE_KEY) || DEFAULT_PASSCODE;
+    }
+
+    function initLockScreen() {
+      const lockEl = document.getElementById("lockScreen");
+      const lockBtn = document.getElementById("lockNowBtn");
+      if (isGuestView) {
+        lockEl.classList.add("hidden");
+        lockBtn.style.display = "none";
+        return;
+      }
+      const unlocked = sessionStorage.getItem(SESSION_UNLOCK_KEY) === "1";
+      lockEl.classList.toggle("hidden", unlocked);
+    }
+
+    document.getElementById("unlockForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const input = document.getElementById("passcodeInput").value.trim();
+      const errEl = document.getElementById("lockError");
+      const okEl = document.getElementById("lockSuccess");
+      errEl.textContent = "";
+      okEl.textContent = "";
+
+      if (input === getActivePasscode()) {
+        sessionStorage.setItem(SESSION_UNLOCK_KEY, "1");
+        document.getElementById("lockScreen").classList.add("hidden");
+        document.getElementById("passcodeInput").value = "";
+      } else {
+        errEl.textContent = "Passcode salah. Silakan coba lagi atau klik Lupa password.";
+      }
+    });
+
+    document.getElementById("lockNowBtn").addEventListener("click", () => {
+      sessionStorage.removeItem(SESSION_UNLOCK_KEY);
+      document.getElementById("lockError").textContent = "";
+      document.getElementById("lockSuccess").textContent = "";
+      document.getElementById("lockScreen").classList.remove("hidden");
+      document.getElementById("passcodeInput").focus();
+    });
+
+    document.getElementById("toggleForgotBtn").addEventListener("click", () => {
+      const forgot = document.getElementById("forgotPanel");
+      const reset = document.getElementById("resetPanel");
+      forgot.style.display = forgot.style.display === "none" ? "grid" : "none";
+      reset.style.display = "none";
+    });
+
+    document.getElementById("toggleResetBtn").addEventListener("click", () => {
+      const reset = document.getElementById("resetPanel");
+      const forgot = document.getElementById("forgotPanel");
+      reset.style.display = reset.style.display === "none" ? "grid" : "none";
+      forgot.style.display = "none";
+    });
+
+    document.getElementById("sendRecoveryBtn").addEventListener("click", async () => {
+      const email = (document.getElementById("recoveryEmailInput").value || "").trim() || RECOVERY_EMAIL_DEFAULT;
+      const errEl = document.getElementById("lockError");
+      const okEl = document.getElementById("lockSuccess");
+      errEl.textContent = "";
+      okEl.textContent = "";
+
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        errEl.textContent = "Format email tidak valid.";
+        return;
+      }
+
+      let sentViaApi = false;
+      if (API_URL) {
+        try {
+          const res = await fetch(API_URL, {
+            method: "POST",
+            body: JSON.stringify({
+              action: "forgot_passcode",
+              email,
+              album: activeAlbumFolder
+            })
+          });
+          const data = await res.json();
+          if (data && data.ok) {
+            sentViaApi = true;
+            okEl.textContent = `Instruksi/passcode pemulihan telah dikirim ke ${email}.`;
+          }
+        } catch {}
+      }
+
+      if (!sentViaApi) {
+        const subject = encodeURIComponent("Reset Passcode Soria Photoshare");
+        const body = encodeURIComponent(
+          `Halo Admin Soria Studio,\n\nSaya meminta pemulihan passcode untuk Soria Photoshare (Album: ${activeAlbumFolder}).\nEmail: ${email}`
+        );
+        okEl.textContent = `Membuka aplikasi email untuk ${email}...`;
+        window.location.href = `mailto:${encodeURIComponent(email)}?subject=${subject}&body=${body}`;
+      }
+    });
+
+    document.getElementById("saveNewPasscodeBtn").addEventListener("click", () => {
+      const nextPass = (document.getElementById("newPasscodeInput").value || "").trim();
+      const errEl = document.getElementById("lockError");
+      const okEl = document.getElementById("lockSuccess");
+      errEl.textContent = "";
+      okEl.textContent = "";
+
+      if (nextPass.length < 4) {
+        errEl.textContent = "Passcode baru minimal 4 karakter.";
+        return;
+      }
+      localStorage.setItem(PASSCODE_STORAGE_KEY, nextPass);
+      document.getElementById("newPasscodeInput").value = "";
+      okEl.textContent = "Passcode baru tersimpan di browser ini.";
+    });
 
     function getGuestShareUrl() {
       const url = new URL(location.href);
       url.searchParams.set("album", activeAlbumFolder);
+      if (activeFolderId) url.searchParams.set("folderId", activeFolderId);
+      else url.searchParams.delete("folderId");
       url.searchParams.set("view", "guest");
       return url.toString();
     }
@@ -688,12 +927,10 @@
     };
 
     let photos = [
-      { id: "demo-1", name: "SPC_0101.JPG", category: "Soria Photocinema", url: "https://images.unsplash.com/photo-1519741497674-611481863552?w=1200" },
-      { id: "demo-2", name: "SPC_0102.JPG", category: "Soria Photocinema", url: "https://images.unsplash.com/photo-1511285560929-80b456fea0bc?w=1200" },
-      { id: "demo-3", name: "GRAD_0201.JPG", category: "SORIA.GRAD", url: "https://images.unsplash.com/photo-1523050854058-8df90110c9f1?w=1200" },
-      { id: "demo-4", name: "GRAD_0202.JPG", category: "SORIA.GRAD", url: "https://images.unsplash.com/photo-1627556704290-2b1f5853ff78?w=1200" },
-      { id: "demo-5", name: "SELF_0301.JPG", category: "Self Photo", url: "https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?w=1200" },
-      { id: "demo-6", name: "SELF_0302.JPG", category: "Self Photo", url: "https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=1200" }
+      { id: "demo-1", name: "SPC_0101.JPG", category: "Album", url: "https://images.unsplash.com/photo-1519741497674-611481863552?w=1200" },
+      { id: "demo-2", name: "SPC_0102.JPG", category: "Album", url: "https://images.unsplash.com/photo-1511285560929-80b456fea0bc?w=1200" },
+      { id: "demo-3", name: "GRAD_0201.JPG", category: "Album", url: "https://images.unsplash.com/photo-1523050854058-8df90110c9f1?w=1200" },
+      { id: "demo-4", name: "SELF_0301.JPG", category: "Album", url: "https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?w=1200" }
     ];
 
     const watermarkConfig = {
@@ -712,7 +949,6 @@
       rotateDeg: 0
     };
 
-    let activeCategory = "Semua";
     let filteredPhotos = [];
     let currentIndex = 0;
     let watchTimer = null;
@@ -873,16 +1109,15 @@
     function renderGallery() {
       const q = searchQuery.trim().toLowerCase();
       filteredPhotos = photos.filter(p => {
-        const matchCat = activeCategory === "Semua" || p.category === activeCategory;
-        const matchName = !q || stripExt(p.name).toLowerCase().includes(q) || String(p.name || "").toLowerCase().includes(q);
-        return matchCat && matchName;
+        if (!q) return true;
+        return stripExt(p.name).toLowerCase().includes(q) || String(p.name || "").toLowerCase().includes(q);
       });
 
       document.getElementById("photoCount").textContent = `${filteredPhotos.length} foto`;
       const el = document.getElementById("gallery");
 
       if (!filteredPhotos.length) {
-        el.innerHTML = `<div class="empty-state">Tidak ada foto yang cocok dengan filter <strong>${activeCategory}</strong>.</div>`;
+        el.innerHTML = `<div class="empty-state">Tidak ada foto yang cocok dengan pencarian.</div>`;
         return;
       }
 
@@ -967,7 +1202,29 @@
       updateLightbox();
     }
 
-    // Event Listeners
+    // Drive link loader & search
+    function applyFolderLink() {
+      const raw = document.getElementById("driveLinkInput").value.trim();
+      const parsedId = extractFolderIdClient(raw);
+      if (raw && !parsedId) {
+        alert("Link atau ID folder Google Drive tidak valid.");
+        return;
+      }
+      activeFolderId = parsedId;
+      activeAlbumFolder = parsedId ? `FOLDER-${parsedId.slice(0, 6)}` : (albumSelectEl.value || albumCode);
+      document.getElementById("albumLabel").textContent = `Album: ${activeAlbumFolder}`;
+      syncDriveTargetLabel();
+      loadRemoteAlbum();
+    }
+
+    document.getElementById("loadDriveLinkBtn").addEventListener("click", applyFolderLink);
+    document.getElementById("driveLinkInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        applyFolderLink();
+      }
+    });
+
     document.getElementById("brandTabs").addEventListener("click", (e) => {
       const btn = e.target.closest(".tab-btn");
       if (!btn) return;
@@ -978,15 +1235,6 @@
 
     document.getElementById("toggleTetherBtn").addEventListener("click", () => {
       document.getElementById("tetherBody").classList.toggle("hidden");
-    });
-
-    document.getElementById("filterBar").addEventListener("click", (e) => {
-      const btn = e.target.closest(".filter-btn");
-      if (!btn) return;
-      document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
-      btn.classList.add("active");
-      activeCategory = btn.dataset.cat;
-      renderGallery();
     });
 
     document.getElementById("searchInput").addEventListener("input", (e) => {
@@ -1028,6 +1276,7 @@
               method: "POST",
               body: JSON.stringify({
                 album: activeAlbumFolder,
+                folderId: activeFolderId,
                 subfolder: "Upload Tamu",
                 fileName: file.name,
                 mimeType: file.type,
@@ -1044,11 +1293,6 @@
             alert(`Gagal mengunggah ${file.name}: ${err.message}`);
           }
         }
-
-        activeCategory = "Upload Tamu";
-        document.querySelectorAll(".filter-btn").forEach(b => {
-          b.classList.toggle("active", b.dataset.cat === "Upload Tamu");
-        });
         renderGallery();
       } finally {
         if (btn.childNodes[0]) btn.childNodes[0].textContent = origText;
@@ -1066,9 +1310,13 @@
     function syncDriveTargetLabel() {
       const el = document.getElementById("driveTargetInfo");
       if (!el) return;
-      el.textContent = API_URL
-        ? `Drive aktif: ${activeAlbumFolder} / Upload Tamu`
-        : `Mode lokal (API_URL kosong): ${activeAlbumFolder} / Upload Tamu`;
+      if (activeFolderId) {
+        el.textContent = `Target Drive ID: ${activeFolderId}`;
+      } else {
+        el.textContent = API_URL
+          ? `Drive aktif: ${activeAlbumFolder} / Upload Tamu`
+          : `Mode lokal: ${activeAlbumFolder} / Upload Tamu`;
+      }
     }
 
     function syncBumperInputs() {
@@ -1122,44 +1370,22 @@
     }
     albumSelectEl.value = activeAlbumFolder;
     albumSelectEl.addEventListener("change", () => {
+      activeFolderId = "";
+      document.getElementById("driveLinkInput").value = "";
       activeAlbumFolder = albumSelectEl.value;
       document.getElementById("albumLabel").textContent = `Album: ${activeAlbumFolder}`;
       syncDriveTargetLabel();
       loadRemoteAlbum();
     });
 
-    document.getElementById("wmEnabled").addEventListener("change", (e) => {
-      watermarkConfig.enabled = e.target.checked;
-      renderWmPreview();
-    });
-    document.getElementById("wmFitMode").addEventListener("change", (e) => {
-      watermarkConfig.fitMode = e.target.value;
-      renderWmPreview();
-    });
-    document.getElementById("wmMaxDim").addEventListener("change", (e) => {
-      watermarkConfig.maxDimension = Number(e.target.value);
-      renderWmPreview();
-    });
-    document.getElementById("wmQuality").addEventListener("input", (e) => {
-      watermarkConfig.quality = parseFloat(e.target.value);
-      renderWmPreview();
-    });
-    document.getElementById("wmPosition").addEventListener("change", (e) => {
-      watermarkConfig.position = e.target.value;
-      renderWmPreview();
-    });
-    document.getElementById("wmText").addEventListener("input", (e) => {
-      watermarkConfig.text = e.target.value;
-      renderWmPreview();
-    });
-    document.getElementById("wmScale").addEventListener("input", (e) => {
-      watermarkConfig.scale = parseFloat(e.target.value);
-      renderWmPreview();
-    });
-    document.getElementById("wmOpacity").addEventListener("input", (e) => {
-      watermarkConfig.opacity = parseFloat(e.target.value);
-      renderWmPreview();
-    });
+    document.getElementById("wmEnabled").addEventListener("change", (e) => { watermarkConfig.enabled = e.target.checked; renderWmPreview(); });
+    document.getElementById("wmFitMode").addEventListener("change", (e) => { watermarkConfig.fitMode = e.target.value; renderWmPreview(); });
+    document.getElementById("wmMaxDim").addEventListener("change", (e) => { watermarkConfig.maxDimension = Number(e.target.value); renderWmPreview(); });
+    document.getElementById("wmQuality").addEventListener("input", (e) => { watermarkConfig.quality = parseFloat(e.target.value); renderWmPreview(); });
+    document.getElementById("wmPosition").addEventListener("change", (e) => { watermarkConfig.position = e.target.value; renderWmPreview(); });
+    document.getElementById("wmText").addEventListener("input", (e) => { watermarkConfig.text = e.target.value; renderWmPreview(); });
+    document.getElementById("wmScale").addEventListener("input", (e) => { watermarkConfig.scale = parseFloat(e.target.value); renderWmPreview(); });
+    document.getElementById("wmOpacity").addEventListener("input", (e) => { watermarkConfig.opacity = parseFloat(e.target.value); renderWmPreview(); });
     document.getElementById("wmOffsetX").addEventListener("input", (e) => {
       watermarkConfig.offsetX = Number(e.target.value) / 100;
       watermarkConfig.position = "custom";
@@ -1172,39 +1398,20 @@
       document.getElementById("wmPosition").value = "custom";
       renderWmPreview();
     });
-    document.getElementById("wmPad").addEventListener("input", (e) => {
-      watermarkConfig.padPct = Number(e.target.value) / 100;
-      renderWmPreview();
-    });
-    document.getElementById("wmRotate").addEventListener("input", (e) => {
-      watermarkConfig.rotateDeg = Number(e.target.value);
-      renderWmPreview();
-    });
+    document.getElementById("wmPad").addEventListener("input", (e) => { watermarkConfig.padPct = Number(e.target.value) / 100; renderWmPreview(); });
+    document.getElementById("wmRotate").addEventListener("input", (e) => { watermarkConfig.rotateDeg = Number(e.target.value); renderWmPreview(); });
     document.getElementById("wmLogoInput").addEventListener("change", (e) => {
       const f = e.target.files?.[0];
       if (!f) return;
       const img = new Image();
-      img.onload = () => {
-        watermarkConfig.logoImg = img;
-        renderWmPreview();
-      };
+      img.onload = () => { watermarkConfig.logoImg = img; renderWmPreview(); };
       img.src = URL.createObjectURL(f);
     });
     document.getElementById("wmResetBtn").addEventListener("click", () => {
       Object.assign(watermarkConfig, {
-        enabled: true,
-        text: "@soria.photocinema",
-        logoImg: null,
-        position: "bottom-right",
-        fitMode: "contain",
-        maxDimension: 2048,
-        quality: 0.82,
-        scale: 0.18,
-        opacity: 0.55,
-        offsetX: 0.95,
-        offsetY: 0.95,
-        padPct: 0.03,
-        rotateDeg: 0
+        enabled: true, text: "@soria.photocinema", logoImg: null, position: "bottom-right",
+        fitMode: "contain", maxDimension: 2048, quality: 0.82, scale: 0.18, opacity: 0.55,
+        offsetX: 0.95, offsetY: 0.95, padPct: 0.03, rotateDeg: 0
       });
       document.getElementById("wmLogoInput").value = "";
       syncBumperInputs();
@@ -1230,14 +1437,8 @@
       wmCanvas.style.cursor = "grabbing";
       updateBumperFromPointer(e);
     });
-    wmCanvas.addEventListener("pointermove", (e) => {
-      if (!isDraggingBumper) return;
-      updateBumperFromPointer(e);
-    });
-    wmCanvas.addEventListener("pointerup", () => {
-      isDraggingBumper = false;
-      wmCanvas.style.cursor = "grab";
-    });
+    wmCanvas.addEventListener("pointermove", (e) => { if (isDraggingBumper) updateBumperFromPointer(e); });
+    wmCanvas.addEventListener("pointerup", () => { isDraggingBumper = false; wmCanvas.style.cursor = "grab"; });
 
     async function uploadTetherFileToDrive(rawFile) {
       const key = `${rawFile.name}_${rawFile.size}`;
@@ -1254,7 +1455,7 @@
           photos.unshift({
             id: `tether-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
             name: file.name,
-            category: "Soria Photocinema",
+            category: "Tether",
             url: URL.createObjectURL(file)
           });
           return;
@@ -1266,6 +1467,7 @@
           method: "POST",
           body: JSON.stringify({
             album: activeAlbumFolder,
+            folderId: activeFolderId,
             subfolder: tetherSubfolder,
             fileName: file.name,
             mimeType: file.type,
@@ -1274,7 +1476,7 @@
         });
         const result = await res.json();
         if (result.ok && result.photo) {
-          photos.unshift({ ...result.photo, category: "Soria Photocinema" });
+          photos.unshift({ ...result.photo, category: "Tether" });
           statusEl.textContent = `Terkirim ke Drive: ${file.name}`;
         } else {
           statusEl.textContent = `Gagal upload ${file.name}: ${result.error || "API error"}`;
@@ -1286,7 +1488,6 @@
       }
     }
 
-    // Auto-Watch Folder (File System Access API)
     document.getElementById("watchFolderBtn").addEventListener("click", async () => {
       const statusEl = document.getElementById("watchStatus");
       const dotEl = document.getElementById("watchDot");
@@ -1319,12 +1520,11 @@
 
         await scan();
         watchTimer = setInterval(scan, 2500);
-      } catch (err) {
+      } catch {
         statusEl.textContent = "Pemilihan folder dibatalkan.";
       }
     });
 
-    // Simulate Incoming Tether Shot
     document.getElementById("simulateShotBtn").addEventListener("click", () => {
       const urlList = [
         "https://images.unsplash.com/photo-1522673607200-164d1b6ce486?w=1200",
@@ -1335,7 +1535,7 @@
       photos.unshift({
         id: `sim-${Date.now()}-${num}`,
         name: `TETHER_${num}.JPG`,
-        category: "Soria Photocinema",
+        category: "Tether",
         url: urlList[(simCounter - 2) % urlList.length]
       });
       document.getElementById("watchDot").classList.add("active");
@@ -1343,13 +1543,10 @@
       renderGallery();
     });
 
-    // Lightbox events
     document.getElementById("lbClose").addEventListener("click", closeLightbox);
     document.getElementById("lbPrev").addEventListener("click", () => stepLightbox(-1));
     document.getElementById("lbNext").addEventListener("click", () => stepLightbox(1));
-    document.getElementById("lightboxModal").addEventListener("click", (e) => {
-      if (e.target.id === "lightboxModal") closeLightbox();
-    });
+    document.getElementById("lightboxModal").addEventListener("click", (e) => { if (e.target.id === "lightboxModal") closeLightbox(); });
     document.addEventListener("keydown", (e) => {
       if (!document.getElementById("lightboxModal").classList.contains("open")) return;
       if (e.key === "Escape") closeLightbox();
@@ -1357,19 +1554,14 @@
       if (e.key === "ArrowRight") stepLightbox(1);
     });
 
-    // QR Modal
     document.getElementById("openQrBtn").addEventListener("click", () => {
       lastShareUrl = getGuestShareUrl();
       document.getElementById("albumUrlText").textContent = lastShareUrl;
       document.getElementById("qrImg").src = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(lastShareUrl)}`;
       document.getElementById("qrModal").classList.add("open");
     });
-    document.getElementById("qrClose").addEventListener("click", () => {
-      document.getElementById("qrModal").classList.remove("open");
-    });
-    document.getElementById("qrModal").addEventListener("click", (e) => {
-      if (e.target.id === "qrModal") document.getElementById("qrModal").classList.remove("open");
-    });
+    document.getElementById("qrClose").addEventListener("click", () => { document.getElementById("qrModal").classList.remove("open"); });
+    document.getElementById("qrModal").addEventListener("click", (e) => { if (e.target.id === "qrModal") document.getElementById("qrModal").classList.remove("open"); });
     document.getElementById("copyLinkBtn").addEventListener("click", async () => {
       try {
         await navigator.clipboard.writeText(lastShareUrl);
@@ -1378,19 +1570,23 @@
       } catch {}
     });
 
-    // Remote load via Google Apps Script
     async function loadRemoteAlbum() {
       if (!API_URL) return;
+      const q = new URLSearchParams({ action: "list", album: activeAlbumFolder });
+      if (activeFolderId) q.set("folderId", activeFolderId);
       try {
-        const res = await fetch(`${API_URL}?action=list&album=${encodeURIComponent(activeAlbumFolder)}`);
+        const res = await fetch(`${API_URL}?${q.toString()}`);
         const data = await res.json();
         if (data.ok && Array.isArray(data.photos)) {
           photos = data.photos;
           renderGallery();
+        } else if (data.error && activeFolderId) {
+          alert(data.error);
         }
       } catch {}
     }
 
+    initLockScreen();
     renderBrandDetail("sony");
     syncBumperInputs();
     syncDriveTargetLabel();
