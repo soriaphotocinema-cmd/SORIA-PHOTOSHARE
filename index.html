@@ -657,6 +657,8 @@
     let currentIndex = 0;
     let watchTimer = null;
     let knownFiles = new Set();
+    const uploadingFiles = new Set();
+    const tetherSubfolder = "Upload Tamu";
     let simCounter = 1;
 
     function stripExt(name) {
@@ -1080,6 +1082,52 @@
       wmCanvas.style.cursor = "grab";
     });
 
+    async function uploadTetherFileToDrive(rawFile) {
+      const key = `${rawFile.name}_${rawFile.size}`;
+      if (uploadingFiles.has(key)) return;
+      uploadingFiles.add(key);
+
+      const statusEl = document.getElementById("watchStatus");
+      try {
+        const file = watermarkConfig.enabled
+          ? await applyWatermarkToFile(rawFile, watermarkConfig)
+          : rawFile;
+
+        if (!API_URL) {
+          photos.unshift({
+            name: file.name,
+            category: "Soria Photocinema",
+            url: URL.createObjectURL(file)
+          });
+          return;
+        }
+
+        statusEl.textContent = `Mengunggah + bumper: ${file.name}...`;
+        const base64Data = await fileToBase64(file);
+        const res = await fetch(API_URL, {
+          method: "POST",
+          body: JSON.stringify({
+            album: activeAlbumFolder,
+            subfolder: tetherSubfolder,
+            fileName: file.name,
+            mimeType: file.type,
+            base64Data
+          })
+        });
+        const result = await res.json();
+        if (result.ok && result.photo) {
+          photos.unshift({ ...result.photo, category: "Soria Photocinema" });
+          statusEl.textContent = `Terkirim ke Drive: ${file.name}`;
+        } else {
+          statusEl.textContent = `Gagal upload ${file.name}: ${result.error || "API error"}`;
+        }
+      } catch (err) {
+        statusEl.textContent = `Error upload ${rawFile.name}: ${err.message}`;
+      } finally {
+        uploadingFiles.delete(key);
+      }
+    }
+
     // Auto-Watch Folder (File System Access API)
     document.getElementById("watchFolderBtn").addEventListener("click", async () => {
       const statusEl = document.getElementById("watchStatus");
@@ -1100,13 +1148,12 @@
             if (handle.kind !== "file") continue;
             if (!/\.(jpe?g|png|webp)$/i.test(name)) continue;
             if (knownFiles.has(name)) continue;
+
             const file = await handle.getFile();
+            if (file.size === 0) continue;
             knownFiles.add(name);
-            photos.unshift({
-              name,
-              category: "Soria Photocinema",
-              url: URL.createObjectURL(file)
-            });
+
+            await uploadTetherFileToDrive(file);
             added++;
           }
           if (added > 0) renderGallery();
