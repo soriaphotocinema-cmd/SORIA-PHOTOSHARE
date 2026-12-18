@@ -429,6 +429,85 @@
       border: 1px solid rgba(255, 255, 255, 0.25);
       flex-shrink: 0;
     }
+
+    /* 50 Preset Library Controls */
+    .preset-filter-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .cat-chip {
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--muted);
+      font-size: 11.5px;
+      font-weight: 600;
+      transition: all 0.15s;
+    }
+    .cat-chip:hover { color: var(--text); border-color: #3f3f4e; }
+    .cat-chip.active {
+      background: var(--accent);
+      color: #111;
+      border-color: var(--accent);
+    }
+    .preset-library {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      max-height: 290px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+    .preset-library::-webkit-scrollbar { width: 6px; }
+    .preset-library::-webkit-scrollbar-thumb { background: #2a2a35; border-radius: 999px; }
+    .preset-card {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding: 9px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      text-align: left;
+      transition: border-color 0.15s, background 0.15s, transform 0.12s;
+    }
+    .preset-card:hover { border-color: #464657; transform: translateY(-1px); }
+    .preset-card.active {
+      border-color: var(--accent);
+      background: rgba(229, 192, 123, 0.12);
+    }
+    .preset-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .preset-name {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .preset-meta {
+      font-size: 10.5px;
+      color: var(--muted);
+    }
+    .preset-dots {
+      display: inline-flex;
+      gap: 3px;
+      flex-shrink: 0;
+    }
+    .preset-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      border: 1px solid rgba(255,255,255,0.28);
+    }
+
     .checkerboard {
       background-color: #101015;
       background-image:
@@ -723,14 +802,20 @@
             <input class="field-input" id="bsDate" type="text" value="19 Desember 2026" placeholder="Tanggal Acara" />
           </div>
 
-          <h3>2. Preset Desain Bumper</h3>
-          <div class="preset-grid" id="bsStyleGrid">
-            <button class="preset-btn active" data-style="editorial" type="button">Editorial Minimalis</button>
-            <button class="preset-btn" data-style="luxury" type="button">Gold Luxury</button>
-            <button class="preset-btn" data-style="wedding" type="button">Clean Wedding</button>
-            <button class="preset-btn" data-style="grad" type="button">SORIA.GRAD</button>
-            <button class="preset-btn" data-style="border" type="button" style="grid-column:1/-1;">Full Frame Border</button>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <h3>2. Koleksi 50 Preset Bumper</h3>
+            <span class="status-text" id="bsPresetCount">50 preset</span>
           </div>
+          <input class="field-input" id="bsPresetSearch" type="search" placeholder="Cari preset (cth: Keraton, Coral, Deco, Grad)..." />
+          <div class="preset-filter-row" id="bsCategoryTabs">
+            <button class="cat-chip active" data-cat="All" type="button">Semua (50)</button>
+            <button class="cat-chip" data-cat="Minimalis" type="button">Minimalis</button>
+            <button class="cat-chip" data-cat="Colorful" type="button">Colorful</button>
+            <button class="cat-chip" data-cat="Jawa / Adat" type="button">Jawa / Adat</button>
+            <button class="cat-chip" data-cat="Motif & Ornamen" type="button">Motif &amp; Ornamen</button>
+            <button class="cat-chip" data-cat="Lain-lain" type="button">Lain-lain</button>
+          </div>
+          <div class="preset-library" id="bsPresetLibrary"></div>
 
           <h3>3. Ukuran / Rasio</h3>
           <div class="ratio-grid" id="bsRatioGrid">
@@ -742,27 +827,17 @@
             <button class="preset-btn" data-ratio="2:3" type="button">2:3</button>
           </div>
 
-          <h3>4. Palet &amp; Warna Kustom</h3>
-          <div class="palette-row" id="bsPaletteGrid">
-            <button class="palette-chip active" data-palette="gold" type="button">
-              <span class="swatch" style="background:#e5c07b;"></span> Gold Dark
-            </button>
-            <button class="palette-chip" data-palette="ivory" type="button">
-              <span class="swatch" style="background:#f5efe6;"></span> Ivory Warm
-            </button>
-            <button class="palette-chip" data-palette="sage" type="button">
-              <span class="swatch" style="background:#a3b899;"></span> Sage Studio
-            </button>
-            <button class="palette-chip" data-palette="mono" type="button">
-              <span class="swatch" style="background:#ffffff;"></span> Monokrom
-            </button>
-          </div>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-            <label class="palette-chip" style="justify-content:space-between;">
+          <h3>4. Warna Kustom (Override)</h3>
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
+            <label class="palette-chip" style="justify-content:space-between;padding:7px 8px;">
+              <span>Primer</span>
+              <input id="bsPrimaryColor" type="color" value="#15151a" />
+            </label>
+            <label class="palette-chip" style="justify-content:space-between;padding:7px 8px;">
               <span>Aksen</span>
               <input id="bsAccentColor" type="color" value="#e5c07b" />
             </label>
-            <label class="palette-chip" style="justify-content:space-between;">
+            <label class="palette-chip" style="justify-content:space-between;padding:7px 8px;">
               <span>Teks</span>
               <input id="bsTextColor" type="color" value="#f4f4f6" />
             </label>
@@ -786,6 +861,9 @@
           <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;">
             <h3>Live Preview Bumper (PNG Transparan)</h3>
             <span class="status-text" id="bsDimLabel">1920 × 1080 px</span>
+          </div>
+          <div class="status-text" id="bsActivePresetInfo" style="color:var(--accent);font-weight:600;">
+            Preset aktif: Editorial Ivory · Minimalis
           </div>
           <div class="studio-stage checkerboard" id="bsStage">
             <canvas id="bsCanvas" width="1920" height="1080"></canvas>
@@ -988,256 +1066,19 @@
     const albumCode = (params.get("album") || "").trim();
     const isGuestView = params.get("view") === "guest" || params.get("view") === "1";
 
-    let activeFolderId = extractFolderIdClient(params.get("folderId") || "");
-    let activeAlbumFolder = albumCode || (activeFolderId ? `FOLDER-${activeFolderId.slice(0, 6)}` : "ROOT");
-    let searchQuery = "";
-    let lastShareUrl = location.href;
-    let isUploading = false;
-
-    document.getElementById("albumLabel").textContent = `Album: ${activeAlbumFolder}`;
-    document.getElementById("recoveryEmailInput").value = LOCKED_RECOVERY_EMAIL;
-    if (activeFolderId) document.getElementById("driveLinkInput").value = activeFolderId;
-
-    function extractFolderIdClient(input) {
-      const raw = String(input || "").trim();
-      if (!raw) return "";
-      const m = raw.match(/\/folders\/([a-zA-Z0-9_-]+)/);
-      if (m) return m[1];
-      const q = raw.match(/[?&]id=([a-zA-Z0-9_-]+)/);
-      if (q) return q[1];
-      return /^[a-zA-Z0-9_-]{15,}$/.test(raw) ? raw : "";
-    }
-
-    function switchMenuView(viewName) {
-      if (isGuestView && viewName !== "gallery") viewName = "gallery";
-      document.querySelectorAll(".menu-tab").forEach((btn) => {
-        btn.classList.toggle("active", btn.dataset.view === viewName);
-      });
-      document.querySelectorAll(".view-section").forEach((sec) => {
-        sec.classList.toggle("hidden", sec.id !== `view-${viewName}`);
-      });
-      if (viewName === "bumper-studio") renderBumperStudio();
-      if (viewName === "watermark") renderWmPreview();
-    }
-
-    document.getElementById("mainMenuNav").addEventListener("click", (e) => {
-      const btn = e.target.closest(".menu-tab");
-      if (!btn) return;
-      switchMenuView(btn.dataset.view);
-    });
-
-    function initLockScreen() {
-      const lockEl = document.getElementById("lockScreen");
-      const lockBtn = document.getElementById("lockNowBtn");
-      if (isGuestView) {
-        lockEl.classList.add("hidden");
-        lockBtn.style.display = "none";
-        return;
-      }
-      const unlocked = sessionStorage.getItem(SESSION_UNLOCK_KEY) === "1";
-      lockEl.classList.toggle("hidden", unlocked);
-    }
-
-    function initGuestInstagramPopup() {
-      if (!isGuestView) return;
-      const openBtn = document.getElementById("openIgBtn");
-      const modal = document.getElementById("igModal");
-      const closeBtn = document.getElementById("igCloseBtn");
-      openBtn.style.display = "inline-flex";
-      openBtn.addEventListener("click", () => modal.classList.add("open"));
-      closeBtn.addEventListener("click", () => modal.classList.remove("open"));
-      modal.addEventListener("click", (e) => { if (e.target === modal) modal.classList.remove("open"); });
-      const sessionKey = `SORIA_IG_POPUP_${activeFolderId || activeAlbumFolder}`;
-      if (!sessionStorage.getItem(sessionKey)) {
-        sessionStorage.setItem(sessionKey, "1");
-        setTimeout(() => modal.classList.add("open"), 700);
-      }
-    }
-
-    document.getElementById("unlockForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const input = document.getElementById("passcodeInput").value.trim();
-      const errEl = document.getElementById("lockError");
-      const okEl = document.getElementById("lockSuccess");
-      const submitBtn = document.getElementById("unlockSubmitBtn");
-      errEl.textContent = "";
-      okEl.textContent = "";
-      submitBtn.disabled = true;
-      submitBtn.textContent = "Memeriksa...";
-      try {
-        const res = await fetch(API_URL, {
-          method: "POST",
-          body: JSON.stringify({ action: "verify_passcode", passcode: input })
-        });
-        const data = await res.json();
-        if (data && data.ok) {
-          sessionStorage.setItem(SESSION_UNLOCK_KEY, "1");
-          document.getElementById("lockScreen").classList.add("hidden");
-          document.getElementById("passcodeInput").value = "";
-        } else {
-          errEl.textContent = (data && data.error) || "Passcode salah.";
-        }
-      } catch (err) {
-        errEl.textContent = `Gagal verifikasi passcode: ${err.message}`;
-      } finally {
-        submitBtn.disabled = false;
-        submitBtn.textContent = "Buka Website";
-      }
-    });
-
-    document.getElementById("lockNowBtn").addEventListener("click", () => {
-      sessionStorage.removeItem(SESSION_UNLOCK_KEY);
-      document.getElementById("lockError").textContent = "";
-      document.getElementById("lockSuccess").textContent = "";
-      document.getElementById("lockScreen").classList.remove("hidden");
-      document.getElementById("passcodeInput").focus();
-    });
-
-    document.getElementById("toggleForgotBtn").addEventListener("click", () => {
-      const forgot = document.getElementById("forgotPanel");
-      const reset = document.getElementById("resetPanel");
-      forgot.style.display = forgot.style.display === "none" ? "grid" : "none";
-      reset.style.display = "none";
-    });
-
-    document.getElementById("toggleResetBtn").addEventListener("click", () => {
-      const reset = document.getElementById("resetPanel");
-      const forgot = document.getElementById("forgotPanel");
-      reset.style.display = reset.style.display === "none" ? "grid" : "none";
-      forgot.style.display = "none";
-    });
-
-    document.getElementById("sendRecoveryBtn").addEventListener("click", async () => {
-      const errEl = document.getElementById("lockError");
-      const okEl = document.getElementById("lockSuccess");
-      const btn = document.getElementById("sendRecoveryBtn");
-      errEl.textContent = "";
-      okEl.textContent = "";
-      btn.disabled = true;
-      btn.textContent = "Mengirim...";
-      try {
-        const res = await fetch(API_URL, {
-          method: "POST",
-          body: JSON.stringify({ action: "forgot_passcode", email: LOCKED_RECOVERY_EMAIL, album: activeAlbumFolder })
-        });
-        const data = await res.json();
-        if (data && data.ok) okEl.textContent = data.message || `Passcode dikirim ke ${LOCKED_RECOVERY_EMAIL}.`;
-        else errEl.textContent = (data && data.error) || `Pemulihan hanya untuk ${LOCKED_RECOVERY_EMAIL}.`;
-      } catch (err) {
-        errEl.textContent = `Gagal kirim email pemulihan: ${err.message}`;
-      } finally {
-        btn.disabled = false;
-        btn.textContent = `Kirim ke ${LOCKED_RECOVERY_EMAIL}`;
-      }
-    });
-
-    document.getElementById("saveNewPasscodeBtn").addEventListener("click", async () => {
-      const adminKey = (document.getElementById("adminKeyInput").value || "").trim();
-      const nextPass = (document.getElementById("newPasscodeInput").value || "").trim();
-      const errEl = document.getElementById("lockError");
-      const okEl = document.getElementById("lockSuccess");
-      const btn = document.getElementById("saveNewPasscodeBtn");
-      errEl.textContent = "";
-      okEl.textContent = "";
-      if (!adminKey) { errEl.textContent = "Masukkan Admin Key terlebih dahulu."; return; }
-      if (nextPass.length < 4) { errEl.textContent = "Passcode baru minimal 4 karakter."; return; }
-      btn.disabled = true;
-      btn.textContent = "Menyimpan...";
-      try {
-        const res = await fetch(API_URL, {
-          method: "POST",
-          body: JSON.stringify({ action: "update_passcode", deleteKey: adminKey, newPasscode: nextPass })
-        });
-        const data = await res.json();
-        if (data && data.ok) {
-          document.getElementById("adminKeyInput").value = "";
-          document.getElementById("newPasscodeInput").value = "";
-          okEl.textContent = data.message || "Passcode baru tersimpan di server.";
-        } else {
-          errEl.textContent = (data && data.error) || "Gagal mengganti passcode.";
-        }
-      } catch (err) {
-        errEl.textContent = `Error ganti passcode: ${err.message}`;
-      } finally {
-        btn.disabled = false;
-        btn.textContent = "Simpan Passcode Baru ke Server";
-      }
-    });
-
-    function getGuestShareUrl() {
-      const url = new URL(location.href);
-      if (activeFolderId) {
-        url.searchParams.set("folderId", activeFolderId);
-        url.searchParams.delete("album");
-      } else if (albumCode) {
-        url.searchParams.set("album", activeAlbumFolder);
-      }
-      url.searchParams.set("view", "guest");
-      return url.toString();
-    }
-
-    function applyGuestViewMode() {
-      if (!isGuestView) return;
-      document.querySelectorAll("#mainMenuNav, #view-bumper-studio, #view-tether, #view-watermark, #guestUploadBtn, #adminToolbar").forEach((el) => {
-        el.style.display = "none";
-      });
-      const badge = document.createElement("span");
-      badge.className = "status-text";
-      badge.textContent = "Mode Lihat Saja";
-      document.querySelector(".brand-meta")?.append(" · ", badge);
-    }
-
-    /* Camera Profiles */
-    const cameraProfiles = {
-      sony: {
-        name: "Sony (Alpha / FX)",
-        software: "Imaging Edge Desktop / Remote & FTP Transfer",
-        features: ["PC Remote via USB-C untuk simpan otomatis ke folder tether.", "FTP Transfer background dari bodi kamera ke laptop."],
-        workflow: ["Hubungkan kamera ke laptop via USB-C / FTP.", "Arahkan folder ke C:\\SoriaTether\\Active.", "Klik Auto-Watch Folder."]
-      },
-      fujifilm: {
-        name: "Fujifilm (X / GFX)",
-        software: "FUJIFILM X Acquire / Tethered Shooting",
-        features: ["Kirim JPEG dengan Film Simulation langsung saat shutter ditekan.", "Opsi simpan RAW di SD card & JPEG siap unduh."],
-        workflow: ["Buka X Acquire & atur output ke C:\\SoriaTether\\Active.", "Klik Auto-Watch Folder."]
-      },
-      canon: {
-        name: "Canon (EOS R / DSLR)",
-        software: "EOS Utility",
-        features: ["Auto Transfer otomatis setelah jepretan.", "Live View dari laptop untuk pengecekan fokus."],
-        workflow: ["Jalankan EOS Utility.", "Atur destination folder ke C:\\SoriaTether\\Active.", "Aktifkan Auto-Watch Folder."]
-      },
-      nikon: {
-        name: "Nikon (Z / DSLR)",
-        software: "NX Tether / SnapBridge / FTP",
-        features: ["Tethering cepat via USB.", "Dukungan transfer FTP untuk liputan event."],
-        workflow: ["Sambungkan ke NX Tether / FTP.", "Simpan ke C:\\SoriaTether\\Active.", "Aktifkan Auto-Watch Folder."]
-      }
-    };
-
-    function renderBrandDetail(brandKey) {
-      const p = cameraProfiles[brandKey];
-      document.getElementById("brandDetail").innerHTML = `
-        <div class="info-card">
-          <h3>${p.name}</h3>
-          <div style="color:var(--text);margin-bottom:6px;font-weight:600;">${p.software}</div>
-          <ul>${p.features.map((item) => `<li>${item}</li>`).join("")}</ul>
-        </div>
-        <div class="info-card">
-          <h3>Alur Koneksi ke Web</h3>
-          <ul>${p.workflow.map((item) => `<li>${item}</li>`).join("")}</ul>
-        </div>
-      `;
-    }
-
-    /* Gallery & Upload State */
+    // Global App State
     let photos = [];
     let filteredPhotos = [];
-    let currentIndex = 0;
+    let currentLightboxIndex = -1;
+    let searchQuery = "";
+    let activeFolderId = "";
+    let activeAlbumFolder = albumCode || "ALBUM";
+    let tetherSubfolder = "Tether";
+    let isUploading = false;
     let watchTimer = null;
+    let lastShareUrl = location.href;
     const knownFiles = new Set();
     const uploadingFiles = new Set();
-    const tetherSubfolder = "Upload Tamu";
 
     const watermarkConfig = {
       enabled: true,
@@ -1256,97 +1097,304 @@
       rotateDeg: 0
     };
 
-    function stripExt(name) { return String(name || "").replace(/\.[^/.]+$/, ""); }
+    const BRAND_INFO = {
+      sony: { title: "Sony Alpha", steps: ["Buka Imaging Edge Desktop.", "Pilih folder tujuan tether.", "Klik Auto-Watch Folder di atas."] },
+      fujifilm: { title: "Fujifilm X / GFX", steps: ["Buka Fujifilm X Acquire.", "Atur penyimpanan ke folder lokal.", "Klik Auto-Watch Folder di atas."] },
+      canon: { title: "Canon EOS", steps: ["Buka EOS Utility.", "Aktifkan transfer otomatis ke folder.", "Klik Auto-Watch Folder di atas."] },
+      nikon: { title: "Nikon Z / DSLR", steps: ["Buka Nikon Camera Control / NX Tether.", "Arahkan output ke folder lokal.", "Klik Auto-Watch Folder di atas."] }
+    };
+
+    // Main Menu Navigation Tabs
+    document.getElementById("mainMenuNav").addEventListener("click", (e) => {
+      const btn = e.target.closest(".menu-tab");
+      if (!btn) return;
+      const view = btn.dataset.view;
+      document.querySelectorAll(".menu-tab").forEach((b) => b.classList.toggle("active", b === btn));
+      document.querySelectorAll(".view-section").forEach((sec) => {
+        sec.classList.toggle("hidden", sec.id !== `view-${view}`);
+      });
+    });
+
+    function extractFolderIdClient(input) {
+      const match = String(input || "").match(/[-\w]{25,}/);
+      return match ? match[0] : "";
+    }
 
     function fileToBase64(file) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
-        reader.onload = () => {
-          const out = String(reader.result || "");
-          const parts = out.split(",");
-          resolve(parts.length > 1 ? parts[1] : out);
-        };
+        reader.onload = () => resolve(String(reader.result).split(",")[1] || "");
         reader.onerror = reject;
         reader.readAsDataURL(file);
       });
     }
 
+    function getGuestShareUrl() {
+      const url = new URL(location.href);
+      url.searchParams.set("view", "guest");
+      if (albumCode) url.searchParams.set("album", albumCode);
+      return url.toString();
+    }
+
+    function renderBrandDetail(brandKey) {
+      const info = BRAND_INFO[brandKey] || BRAND_INFO.sony;
+      const container = document.getElementById("brandDetail");
+      if (!container) return;
+      container.innerHTML = `
+        <div class="info-card">
+          <h3>Panduan ${info.title}</h3>
+          <ul>${info.steps.map((s) => `<li>${s}</li>`).join("")}</ul>
+        </div>
+        <div class="info-card">
+          <h3>Status Upload Otomatis</h3>
+          <p class="status-text">Setiap foto baru yang masuk ke folder tether akan otomatis diberi bumper aktif dan diunggah ke Google Drive.</p>
+        </div>
+      `;
+    }
+
     function renderGallery() {
+      const gallery = document.getElementById("gallery");
       const q = searchQuery.trim().toLowerCase();
-      filteredPhotos = photos.filter((p) => !q || stripExt(p.name).toLowerCase().includes(q) || String(p.name || "").toLowerCase().includes(q));
+      filteredPhotos = photos.filter((p) => {
+        const name = (p.fileName || p.name || "").toLowerCase();
+        return !q || name.includes(q);
+      });
       document.getElementById("photoCount").textContent = `${filteredPhotos.length} foto`;
-      document.getElementById("navPhotoCount").textContent = String(filteredPhotos.length);
-      const el = document.getElementById("gallery");
+      document.getElementById("navPhotoCount").textContent = String(photos.length);
+
       if (!filteredPhotos.length) {
-        el.innerHTML = `<div class="empty-state">Belum ada foto di folder album ini.</div>`;
+        gallery.innerHTML = `<div class="empty-state">Belum ada foto di album ini. Gunakan <strong>+ Upload Tamu</strong> atau muat folder Google Drive.</div>`;
         return;
       }
-      el.innerHTML = filteredPhotos.map((p, idx) => {
-        const safeKey = encodeURIComponent(p.id || `${p.name}_${idx}`);
+
+      gallery.innerHTML = filteredPhotos.map((p, idx) => {
+        const src = p.thumbUrl || p.url || p.previewUrl || "";
+        const name = p.fileName || p.name || `Foto ${idx + 1}`;
+        const badge = p.category || "Album";
         return `
-          <article class="card">
+          <div class="card">
             <div class="card-media" onclick="openLightbox(${idx})">
-              <img src="${p.url}" alt="${stripExt(p.name)}" loading="lazy" />
-              <span class="badge">${p.category || "Foto"}</span>
+              <img src="${src}" alt="${name}" loading="lazy" />
+              <span class="badge">${badge}</span>
             </div>
             <div class="card-footer">
-              <span class="filename" title="${p.name}">${stripExt(p.name)}</span>
+              <span class="filename" title="${name}">${name}</span>
               <div class="card-actions">
-                <a class="dl-link" href="${p.downloadUrl || p.url}" download="${p.name}" target="_blank" rel="noopener">Unduh</a>
-                ${isGuestView ? "" : `<button class="del-btn" type="button" onclick="deletePhotoByKey('${safeKey}', ${idx})">Hapus</button>`}
+                <a class="dl-link" href="${p.downloadUrl || src}" download="${name}">Unduh</a>
               </div>
             </div>
-          </article>
+          </div>
         `;
       }).join("");
     }
 
-    async function deletePhotoByKey(safeKey, fallbackIndex) {
-      const key = decodeURIComponent(safeKey || "");
-      const target = photos.find((p, i) => (p.id ? p.id === key : `${p.name}_${i}` === key)) || filteredPhotos[fallbackIndex];
-      if (!target) return;
-      if (API_URL && target.id) {
+    function openLightbox(index) {
+      if (index < 0 || index >= filteredPhotos.length) return;
+      currentLightboxIndex = index;
+      const p = filteredPhotos[index];
+      const src = p.url || p.previewUrl || p.thumbUrl || "";
+      const name = p.fileName || p.name || `Foto ${index + 1}`;
+      document.getElementById("lbImage").src = src;
+      document.getElementById("lbTitle").textContent = name;
+      document.getElementById("lbDownload").href = p.downloadUrl || src;
+      document.getElementById("lbDownload").download = name;
+      document.getElementById("lightboxModal").classList.add("open");
+    }
+
+    function closeLightbox() {
+      document.getElementById("lightboxModal").classList.remove("open");
+      currentLightboxIndex = -1;
+    }
+
+    function stepLightbox(dir) {
+      if (!filteredPhotos.length || currentLightboxIndex < 0) return;
+      const next = (currentLightboxIndex + dir + filteredPhotos.length) % filteredPhotos.length;
+      openLightbox(next);
+    }
+
+    function initLockScreen() {
+      const lockScreen = document.getElementById("lockScreen");
+      if (isGuestView || sessionStorage.getItem(SESSION_UNLOCK_KEY) === "1") {
+        lockScreen.classList.add("hidden");
+      }
+
+      document.getElementById("unlockForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const passcode = document.getElementById("passcodeInput").value.trim();
+        const errEl = document.getElementById("lockError");
+        const okEl = document.getElementById("lockSuccess");
+        errEl.textContent = "";
+        okEl.textContent = "";
+        if (!passcode) return;
+
         try {
           const res = await fetch(API_URL, {
             method: "POST",
-            body: JSON.stringify({ action: "delete", id: target.id, deleteKey: DELETE_KEY })
+            body: JSON.stringify({ action: "verify_passcode", passcode })
           });
-          const result = await res.json();
-          if (!result.ok) { document.getElementById("photoCount").textContent = result.error || "Gagal hapus"; return; }
-        } catch (err) { document.getElementById("photoCount").textContent = err.message; return; }
+          const data = await res.json();
+          if (data.ok) {
+            sessionStorage.setItem(SESSION_UNLOCK_KEY, "1");
+            lockScreen.classList.add("hidden");
+          } else {
+            errEl.textContent = data.error || "Passcode salah.";
+          }
+        } catch {
+          errEl.textContent = "Gagal menghubungi server verifikasi.";
+        }
+      });
+
+      document.getElementById("lockNowBtn").addEventListener("click", () => {
+        sessionStorage.removeItem(SESSION_UNLOCK_KEY);
+        lockScreen.classList.remove("hidden");
+      });
+
+      document.getElementById("toggleForgotBtn").addEventListener("click", () => {
+        const panel = document.getElementById("forgotPanel");
+        panel.style.display = panel.style.display === "none" ? "grid" : "none";
+      });
+
+      document.getElementById("toggleResetBtn").addEventListener("click", () => {
+        const panel = document.getElementById("resetPanel");
+        panel.style.display = panel.style.display === "none" ? "grid" : "none";
+      });
+
+      document.getElementById("sendRecoveryBtn").addEventListener("click", async () => {
+        const errEl = document.getElementById("lockError");
+        const okEl = document.getElementById("lockSuccess");
+        errEl.textContent = ""; okEl.textContent = "";
+        try {
+          const res = await fetch(API_URL, {
+            method: "POST",
+            body: JSON.stringify({ action: "forgot_passcode", email: LOCKED_RECOVERY_EMAIL })
+          });
+          const data = await res.json();
+          if (data.ok) okEl.textContent = `Terkirim ke ${LOCKED_RECOVERY_EMAIL}.`;
+          else errEl.textContent = data.error || "Gagal mengirim email pemulihan.";
+        } catch {
+          errEl.textContent = "Gagal menghubungi server.";
+        }
+      });
+
+      document.getElementById("saveNewPasscodeBtn").addEventListener("click", async () => {
+        const adminKey = document.getElementById("adminKeyInput").value.trim();
+        const newPasscode = document.getElementById("newPasscodeInput").value.trim();
+        const errEl = document.getElementById("lockError");
+        const okEl = document.getElementById("lockSuccess");
+        errEl.textContent = ""; okEl.textContent = "";
+        if (!adminKey || newPasscode.length < 4) {
+          errEl.textContent = "Isi Admin Key dan passcode baru min. 4 karakter.";
+          return;
+        }
+        try {
+          const res = await fetch(API_URL, {
+            method: "POST",
+            body: JSON.stringify({ action: "update_passcode", adminKey, newPasscode })
+          });
+          const data = await res.json();
+          if (data.ok) okEl.textContent = "Passcode baru berhasil disimpan.";
+          else errEl.textContent = data.error || "Gagal memperbarui passcode.";
+        } catch {
+          errEl.textContent = "Gagal menghubungi server.";
+        }
+      });
+    }
+
+    function applyGuestViewMode() {
+      if (!isGuestView) return;
+      document.getElementById("adminToolbar").style.display = "none";
+      document.getElementById("mainMenuNav").style.display = "none";
+      document.getElementById("lockNowBtn").style.display = "none";
+      document.getElementById("openIgBtn").style.display = "inline-flex";
+    }
+
+    function initGuestInstagramPopup() {
+      const igModal = document.getElementById("igModal");
+      document.getElementById("openIgBtn").addEventListener("click", () => igModal.classList.add("open"));
+      document.getElementById("igCloseBtn").addEventListener("click", () => igModal.classList.remove("open"));
+      if (isGuestView && !sessionStorage.getItem("SORIA_IG_SEEN")) {
+        sessionStorage.setItem("SORIA_IG_SEEN", "1");
+        setTimeout(() => igModal.classList.add("open"), 900);
       }
-      photos = photos.filter((p) => p !== target);
-      renderGallery();
     }
 
-    function openLightbox(index) {
-      currentIndex = index;
-      const item = filteredPhotos[currentIndex];
-      if (!item) return;
-      document.getElementById("lbTitle").textContent = `${stripExt(item.name)} — ${item.category || "Foto"}`;
-      document.getElementById("lbImage").src = item.url;
-      const dl = document.getElementById("lbDownload");
-      dl.href = item.downloadUrl || item.url;
-      dl.download = item.name;
-      document.getElementById("lightboxModal").classList.add("open");
-    }
-    function closeLightbox() { document.getElementById("lightboxModal").classList.remove("open"); }
-    function stepLightbox(delta) {
-      if (!filteredPhotos.length) return;
-      currentIndex = (currentIndex + delta + filteredPhotos.length) % filteredPhotos.length;
-      openLightbox(currentIndex);
-    }
+    /* Bumper Studio Logic — 50 Presets Library */
+    const BUMPER_PRESETS = [
+      // 1. Minimalis (10)
+      { id: "min-01", name: "Editorial Ivory", category: "Minimalis", layout: "minimal", font: "serif", primary: "#17171c", accent: "#e5c07b", text: "#f4f4f6", borderWidth: 2, ratio: "16:9" },
+      { id: "min-02", name: "Pure Hairline", category: "Minimalis", layout: "frame", font: "sans", primary: "#0f0f13", accent: "#d4d4d8", text: "#fafafa", borderWidth: 2, ratio: "3:2" },
+      { id: "min-03", name: "Gallery White", category: "Minimalis", layout: "strip", font: "serif", primary: "#f8f8f6", accent: "#27272a", text: "#18181b", borderWidth: 3, ratio: "4:5" },
+      { id: "min-04", name: "Charcoal Mono", category: "Minimalis", layout: "minimal", font: "mono", primary: "#18181b", accent: "#a1a1aa", text: "#f4f4f5", borderWidth: 2, ratio: "16:9" },
+      { id: "min-05", name: "Swiss Grid", category: "Minimalis", layout: "corner", font: "sans", primary: "#111114", accent: "#f4f4f6", text: "#ffffff", borderWidth: 3, ratio: "4:3" },
+      { id: "min-06", name: "Clean Center", category: "Minimalis", layout: "badge", font: "serif", primary: "#141418", accent: "#e5c07b", text: "#f9fafb", borderWidth: 2, ratio: "16:9" },
+      { id: "min-07", name: "Soft Linen", category: "Minimalis", layout: "strip", font: "serif", primary: "#ede6dc", accent: "#6b5e4f", text: "#2c241d", borderWidth: 2, ratio: "4:5" },
+      { id: "min-08", name: "Floating Caption", category: "Minimalis", layout: "badge", font: "sans", primary: "#131317", accent: "#c9a259", text: "#f4f4f6", borderWidth: 2, ratio: "3:2" },
+      { id: "min-09", name: "Split Line Modern", category: "Minimalis", layout: "minimal", font: "sans", primary: "#16161d", accent: "#e2e8f0", text: "#f8fafc", borderWidth: 4, ratio: "16:9" },
+      { id: "min-10", name: "Matte Black", category: "Minimalis", layout: "frame", font: "display", primary: "#09090b", accent: "#e5c07b", text: "#f4f4f6", borderWidth: 4, ratio: "9:16" },
 
-    /* Bumper Studio Logic */
+      // 2. Colorful (10)
+      { id: "col-01", name: "Sunset Coral", category: "Colorful", layout: "strip", font: "display", primary: "#2d161b", accent: "#ff7a6b", text: "#fff1ee", borderWidth: 4, ratio: "16:9" },
+      { id: "col-02", name: "Pastel Sage", category: "Colorful", layout: "frame", font: "serif", primary: "#1d261e", accent: "#9ec1a3", text: "#f2f7f2", borderWidth: 4, ratio: "4:5" },
+      { id: "col-03", name: "Electric Berry", category: "Colorful", layout: "badge", font: "display", primary: "#231126", accent: "#f43f8e", text: "#fdf2f8", borderWidth: 3, ratio: "9:16" },
+      { id: "col-04", name: "Ocean Breeze", category: "Colorful", layout: "minimal", font: "sans", primary: "#0d2230", accent: "#38bdf8", text: "#f0f9ff", borderWidth: 3, ratio: "16:9" },
+      { id: "col-05", name: "Warm Terracotta", category: "Colorful", layout: "arch", font: "serif", primary: "#2b1914", accent: "#e07a5f", text: "#fdf4f0", borderWidth: 4, ratio: "4:5" },
+      { id: "col-06", name: "Lemon Zest", category: "Colorful", layout: "corner", font: "display", primary: "#1f1d10", accent: "#facc15", text: "#fefce8", borderWidth: 4, ratio: "3:2" },
+      { id: "col-07", name: "Lavender Mist", category: "Colorful", layout: "badge", font: "serif", primary: "#1e1a2b", accent: "#c4b5fd", text: "#f5f3ff", borderWidth: 3, ratio: "4:5" },
+      { id: "col-08", name: "Matcha Cream", category: "Colorful", layout: "strip", font: "sans", primary: "#f2efe4", accent: "#5b7c4a", text: "#1f2a1a", borderWidth: 3, ratio: "16:9" },
+      { id: "col-09", name: "Retro Pop", category: "Colorful", layout: "polaroid", font: "mono", primary: "#fdf6e3", accent: "#ef4444", text: "#1e293b", borderWidth: 5, ratio: "4:5" },
+      { id: "col-10", name: "Neon Night", category: "Colorful", layout: "letterbox", font: "mono", primary: "#0b0d17", accent: "#22d3ee", text: "#ecfeff", borderWidth: 3, ratio: "16:9" },
+
+      // 3. Jawa / Adat (10)
+      { id: "jaw-01", name: "Keraton Gold", category: "Jawa / Adat", layout: "javanese", font: "serif", primary: "#1d150e", accent: "#e5c07b", text: "#fdf6e7", borderWidth: 4, ratio: "16:9" },
+      { id: "jaw-02", name: "Jogja Mahogany", category: "Jawa / Adat", layout: "javanese", font: "serif", primary: "#29140f", accent: "#d9a966", text: "#faf0e6", borderWidth: 5, ratio: "3:2" },
+      { id: "jaw-03", name: "Sogan Klasik", category: "Jawa / Adat", layout: "deco", font: "serif", primary: "#332115", accent: "#d6b078", text: "#f7efe1", borderWidth: 4, ratio: "4:5" },
+      { id: "jaw-04", name: "Sekar Jagad", category: "Jawa / Adat", layout: "javanese", font: "serif", primary: "#1c1914", accent: "#c99f57", text: "#f8f3e9", borderWidth: 3, ratio: "16:9" },
+      { id: "jaw-05", name: "Kawung Emas", category: "Jawa / Adat", layout: "javanese", font: "serif", primary: "#201710", accent: "#e6c37a", text: "#fcf5e6", borderWidth: 4, ratio: "4:5" },
+      { id: "jaw-06", name: "Parang Royal", category: "Jawa / Adat", layout: "frame", font: "serif", primary: "#241911", accent: "#dcb56d", text: "#faf3e6", borderWidth: 5, ratio: "3:2" },
+      { id: "jaw-07", name: "Gunungan Minimal", category: "Jawa / Adat", layout: "arch", font: "serif", primary: "#161310", accent: "#e5c07b", text: "#f7f2e7", borderWidth: 3, ratio: "9:16" },
+      { id: "jaw-08", name: "Batik Indigo", category: "Jawa / Adat", layout: "javanese", font: "serif", primary: "#111a2c", accent: "#d7b476", text: "#f1f5f9", borderWidth: 4, ratio: "16:9" },
+      { id: "jaw-09", name: "Paes Elegan", category: "Jawa / Adat", layout: "badge", font: "serif", primary: "#14110f", accent: "#e8c882", text: "#fdf8ee", borderWidth: 3, ratio: "4:5" },
+      { id: "jaw-10", name: "Pendopo Serif", category: "Jawa / Adat", layout: "strip", font: "serif", primary: "#261b12", accent: "#d8b473", text: "#fbf4e9", borderWidth: 4, ratio: "16:9" },
+
+      // 4. Motif & Ornamen (10)
+      { id: "mot-01", name: "Art Deco Arch", category: "Motif & Ornamen", layout: "deco", font: "display", primary: "#121318", accent: "#e5c07b", text: "#f8fafc", borderWidth: 4, ratio: "4:5" },
+      { id: "mot-02", name: "Botanical Leaf", category: "Motif & Ornamen", layout: "botanical", font: "serif", primary: "#162019", accent: "#9ab892", text: "#f3f7f2", borderWidth: 3, ratio: "4:5" },
+      { id: "mot-03", name: "Floral Corner", category: "Motif & Ornamen", layout: "botanical", font: "serif", primary: "#24191e", accent: "#e5b8c5", text: "#fdf2f6", borderWidth: 3, ratio: "3:2" },
+      { id: "mot-04", name: "Geometric Diamond", category: "Motif & Ornamen", layout: "deco", font: "sans", primary: "#14151c", accent: "#93c5fd", text: "#f8fafc", borderWidth: 3, ratio: "16:9" },
+      { id: "mot-05", name: "Mandala Ring", category: "Motif & Ornamen", layout: "javanese", font: "serif", primary: "#191522", accent: "#d8b4fe", text: "#faf5ff", borderWidth: 3, ratio: "4:5" },
+      { id: "mot-06", name: "Double Filigree", category: "Motif & Ornamen", layout: "frame", font: "serif", primary: "#181512", accent: "#e5c07b", text: "#faf6ee", borderWidth: 4, ratio: "3:2" },
+      { id: "mot-07", name: "Vintage Postage", category: "Motif & Ornamen", layout: "corner", font: "mono", primary: "#f5efe2", accent: "#6b4f3a", text: "#2e2219", borderWidth: 4, ratio: "4:5" },
+      { id: "mot-08", name: "Starburst Crest", category: "Motif & Ornamen", layout: "badge", font: "display", primary: "#121319", accent: "#fbbf24", text: "#fffbeb", borderWidth: 3, ratio: "16:9" },
+      { id: "mot-09", name: "Ribbon Banner", category: "Motif & Ornamen", layout: "strip", font: "serif", primary: "#1e1a1d", accent: "#e2b872", text: "#f9f5ee", borderWidth: 3, ratio: "16:9" },
+      { id: "mot-10", name: "Wave Border", category: "Motif & Ornamen", layout: "arch", font: "sans", primary: "#0f1e26", accent: "#5eead4", text: "#f0fdfa", borderWidth: 4, ratio: "9:16" },
+
+      // 5. Wedding, Wisuda & Lain-lain (10)
+      { id: "etc-01", name: "Luxury Gold Foil", category: "Lain-lain", layout: "deco", font: "serif", primary: "#12100d", accent: "#f0cb7d", text: "#fff9ec", borderWidth: 4, ratio: "16:9" },
+      { id: "etc-02", name: "Champagne Toast", category: "Lain-lain", layout: "badge", font: "serif", primary: "#221d17", accent: "#e7d3b3", text: "#fcf8f2", borderWidth: 2, ratio: "4:5" },
+      { id: "etc-03", name: "SORIA.GRAD Classic", category: "Lain-lain", layout: "badge", font: "sans", primary: "#121726", accent: "#e5c07b", text: "#f8fafc", borderWidth: 3, ratio: "4:5" },
+      { id: "etc-04", name: "Toga Monochrome", category: "Lain-lain", layout: "minimal", font: "serif", primary: "#111113", accent: "#e4e4e7", text: "#fafafa", borderWidth: 3, ratio: "3:2" },
+      { id: "etc-05", name: "Campus Navy", category: "Lain-lain", layout: "strip", font: "sans", primary: "#0f1d38", accent: "#f5c451", text: "#f8fafc", borderWidth: 4, ratio: "16:9" },
+      { id: "etc-06", name: "Polaroid Strip", category: "Lain-lain", layout: "polaroid", font: "serif", primary: "#fafaf8", accent: "#27272a", text: "#18181b", borderWidth: 5, ratio: "4:5" },
+      { id: "etc-07", name: "Film Frame 35mm", category: "Lain-lain", layout: "letterbox", font: "mono", primary: "#0c0c0e", accent: "#f59e0b", text: "#f4f4f6", borderWidth: 3, ratio: "3:2" },
+      { id: "etc-08", name: "Magazine Cover", category: "Lain-lain", layout: "magazine", font: "serif", primary: "#121216", accent: "#e5c07b", text: "#ffffff", borderWidth: 3, ratio: "4:5" },
+      { id: "etc-09", name: "Cinematic Letterbox", category: "Lain-lain", layout: "letterbox", font: "sans", primary: "#09090b", accent: "#e5c07b", text: "#f4f4f6", borderWidth: 2, ratio: "16:9" },
+      { id: "etc-10", name: "Event Pass", category: "Lain-lain", layout: "corner", font: "mono", primary: "#171822", accent: "#34d399", text: "#ecfdf5", borderWidth: 3, ratio: "9:16" }
+    ];
+
     const bsState = {
       client: "Raka & Nadia",
       vendor: "Soria Photocinema",
       date: "19 Desember 2026",
-      style: "editorial",
+      presetId: "min-01",
+      category: "All",
+      presetSearch: "",
       ratio: "16:9",
-      palette: "gold",
+      primary: "#17171c",
       accent: "#e5c07b",
       text: "#f4f4f6",
+      layout: "minimal",
+      font: "serif",
+      borderWidth: 2,
       samplePhoto: false
     };
 
@@ -1357,13 +1405,6 @@
       "9:16": [1080, 1920],
       "4:5": [1200, 1500],
       "2:3": [1200, 1800]
-    };
-
-    const PALETTE_MAP = {
-      gold: { accent: "#e5c07b", text: "#f4f4f6", panel: "rgba(12,12,15,0.78)" },
-      ivory: { accent: "#d8be96", text: "#fbf7f0", panel: "rgba(36,28,22,0.82)" },
-      sage: { accent: "#a3b899", text: "#f3efe6", panel: "rgba(24,33,24,0.82)" },
-      mono: { accent: "#ffffff", text: "#f4f4f6", panel: "rgba(15,15,18,0.82)" }
     };
 
     const bsCanvas = document.getElementById("bsCanvas");
@@ -1385,6 +1426,72 @@
       ctx.roundRect(x, y, w, h, r);
     }
 
+    function hexToRgba(hex, alpha) {
+      const clean = String(hex || "#15151a").replace("#", "");
+      const full = clean.length === 3 ? clean.split("").map((c) => c + c).join("") : clean;
+      const num = parseInt(full, 16);
+      const r = (num >> 16) & 255;
+      const g = (num >> 8) & 255;
+      const b = num & 255;
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+
+    function getCanvasFont(type, size, weight = 700) {
+      if (type === "serif") return `${weight} ${Math.round(size)}px 'Cormorant Garamond', Georgia, serif`;
+      if (type === "mono") return `${weight} ${Math.round(size)}px 'Courier New', monospace`;
+      if (type === "display") return `700 ${Math.round(size)}px 'Inter', sans-serif`;
+      return `${weight} ${Math.round(size)}px 'Inter', sans-serif`;
+    }
+
+    function renderPresetLibrary() {
+      const container = document.getElementById("bsPresetLibrary");
+      const q = bsState.presetSearch.trim().toLowerCase();
+      const filtered = BUMPER_PRESETS.filter((p) => {
+        const matchCat = bsState.category === "All" || p.category === bsState.category;
+        const matchQ = !q || p.name.toLowerCase().includes(q) || p.category.toLowerCase().includes(q) || p.layout.toLowerCase().includes(q);
+        return matchCat && matchQ;
+      });
+      document.getElementById("bsPresetCount").textContent = `${filtered.length} / ${BUMPER_PRESETS.length} preset`;
+      if (!filtered.length) {
+        container.innerHTML = `<div class="status-text" style="grid-column:1/-1;padding:12px 4px;">Tidak ada preset yang cocok.</div>`;
+        return;
+      }
+      container.innerHTML = filtered.map((p) => `
+        <button class="preset-card ${p.id === bsState.presetId ? "active" : ""}" data-preset-id="${p.id}" type="button">
+          <div class="preset-card-top">
+            <span class="preset-name" title="${p.name}">${p.name}</span>
+            <span class="preset-dots">
+              <span class="preset-dot" style="background:${p.primary};"></span>
+              <span class="preset-dot" style="background:${p.accent};"></span>
+            </span>
+          </div>
+          <span class="preset-meta">${p.category} · ${p.layout}</span>
+        </button>
+      `).join("");
+    }
+
+    function applyBumperPreset(presetId) {
+      const p = BUMPER_PRESETS.find((item) => item.id === presetId);
+      if (!p) return;
+      bsState.presetId = p.id;
+      bsState.primary = p.primary;
+      bsState.accent = p.accent;
+      bsState.text = p.text;
+      bsState.layout = p.layout;
+      bsState.font = p.font;
+      bsState.borderWidth = p.borderWidth;
+      if (p.ratio && RATIO_MAP[p.ratio]) {
+        bsState.ratio = p.ratio;
+        document.querySelectorAll("#bsRatioGrid .preset-btn").forEach((b) => b.classList.toggle("active", b.dataset.ratio === p.ratio));
+      }
+      document.getElementById("bsPrimaryColor").value = p.primary;
+      document.getElementById("bsAccentColor").value = p.accent;
+      document.getElementById("bsTextColor").value = p.text;
+      document.getElementById("bsActivePresetInfo").textContent = `Preset aktif: ${p.name} · ${p.category} (${p.layout})`;
+      renderPresetLibrary();
+      renderBumperStudio();
+    }
+
     function renderBumperStudio() {
       const [W, H] = RATIO_MAP[bsState.ratio] || [1920, 1080];
       bsCanvas.width = W;
@@ -1402,129 +1509,365 @@
         bsCtx.drawImage(sampleBackdrop, (W - dw) / 2, (H - dh) / 2, dw, dh);
       }
 
-      const pal = PALETTE_MAP[bsState.palette] || PALETTE_MAP.gold;
       const client = (bsState.client || "Nama Klien").trim();
       const vendor = (bsState.vendor || "Soria Photocinema").trim();
       const date = (bsState.date || "Tanggal Acara").trim();
       const pad = Math.round(Math.min(W, H) * 0.05);
       const isPortrait = H > W;
+      const bw = Math.max(2, (bsState.borderWidth || 3) * (Math.min(W, H) / 1080));
+      const panelFill = hexToRgba(bsState.primary, 0.84);
+      const accent = bsState.accent;
+      const text = bsState.text;
+      const layout = bsState.layout;
+      const titleSize = Math.round(Math.min(W, H) * (isPortrait ? 0.052 : 0.056));
+      const subSize = Math.round(Math.min(W, H) * 0.022);
 
       bsCtx.save();
-      if (bsState.style === "editorial") {
-        const barH = Math.round(H * (isPortrait ? 0.18 : 0.22));
-        bsCtx.fillStyle = pal.panel;
+
+      if (layout === "minimal") {
+        const barH = Math.round(H * (isPortrait ? 0.17 : 0.21));
+        bsCtx.fillStyle = panelFill;
         bsCtx.fillRect(0, H - barH, W, barH);
-        bsCtx.strokeStyle = bsState.accent;
-        bsCtx.lineWidth = Math.max(2, W * 0.0018);
+        bsCtx.strokeStyle = accent;
+        bsCtx.lineWidth = bw;
         bsCtx.beginPath(); bsCtx.moveTo(pad, H - barH); bsCtx.lineTo(W - pad, H - barH); bsCtx.stroke();
 
         bsCtx.textAlign = "left";
-        bsCtx.fillStyle = bsState.accent;
-        bsCtx.font = `600 ${Math.round(W * 0.015)}px Inter, sans-serif`;
-        bsCtx.fillText(vendor.toUpperCase(), pad, H - barH + pad * 0.75);
-
-        bsCtx.fillStyle = bsState.text;
-        bsCtx.font = `700 ${Math.round(Math.min(W, H) * 0.052)}px 'Cormorant Garamond', Georgia, serif`;
-        bsCtx.fillText(client, pad, H - barH + pad * 1.6);
+        bsCtx.fillStyle = accent;
+        bsCtx.font = getCanvasFont("sans", subSize * 0.85, 600);
+        bsCtx.fillText(vendor.toUpperCase(), pad, H - barH + pad * 0.72);
+        bsCtx.fillStyle = text;
+        bsCtx.font = getCanvasFont(bsState.font, titleSize, 700);
+        bsCtx.fillText(client, pad, H - barH + pad * 1.55);
 
         bsCtx.textAlign = "right";
-        bsCtx.fillStyle = bsState.text;
-        bsCtx.font = `500 ${Math.round(W * 0.017)}px Inter, sans-serif`;
+        bsCtx.fillStyle = text;
+        bsCtx.font = getCanvasFont(bsState.font, subSize, 500);
         bsCtx.fillText(date, W - pad, H - barH + pad * 1.25);
-      } else if (bsState.style === "luxury") {
-        const boxW = Math.min(W - pad * 2, Math.round(W * (isPortrait ? 0.88 : 0.62)));
-        const boxH = Math.round(H * (isPortrait ? 0.16 : 0.2));
-        const bx = (W - boxW) / 2;
-        const by = H - boxH - pad * 0.7;
-        bsCtx.fillStyle = pal.panel;
-        drawRoundBox(bsCtx, bx, by, boxW, boxH, 16);
+
+      } else if (layout === "frame") {
+        bsCtx.strokeStyle = accent;
+        bsCtx.lineWidth = bw * 1.8;
+        drawRoundBox(bsCtx, pad * 0.65, pad * 0.65, W - pad * 1.3, H - pad * 1.3, 18);
+        bsCtx.stroke();
+        bsCtx.lineWidth = Math.max(1, bw * 0.65);
+        drawRoundBox(bsCtx, pad * 0.85, pad * 0.85, W - pad * 1.7, H - pad * 1.7, 12);
+        bsCtx.stroke();
+
+        const tw = Math.min(W - pad * 3, Math.round(W * 0.62));
+        const th = Math.round(H * 0.115);
+        const tx = (W - tw) / 2;
+        const ty = H - pad * 0.75 - th / 2;
+        bsCtx.fillStyle = panelFill;
+        drawRoundBox(bsCtx, tx, ty, tw, th, 14);
         bsCtx.fill();
-        bsCtx.strokeStyle = bsState.accent;
-        bsCtx.lineWidth = Math.max(2, W * 0.002);
-        drawRoundBox(bsCtx, bx + 8, by + 8, boxW - 16, boxH - 16, 12);
+        bsCtx.strokeStyle = accent;
+        bsCtx.lineWidth = bw;
         bsCtx.stroke();
 
         bsCtx.textAlign = "center";
-        bsCtx.fillStyle = bsState.accent;
-        bsCtx.font = `600 ${Math.round(W * 0.014)}px Inter, sans-serif`;
-        bsCtx.fillText(`✦ ${vendor.toUpperCase()} ✦`, W / 2, by + boxH * 0.3);
-        bsCtx.fillStyle = bsState.text;
-        bsCtx.font = `700 ${Math.round(Math.min(W, H) * 0.05)}px 'Cormorant Garamond', Georgia, serif`;
-        bsCtx.fillText(client, W / 2, by + boxH * 0.63);
-        bsCtx.fillStyle = "#d1d5db";
-        bsCtx.font = `500 ${Math.round(W * 0.015)}px Inter, sans-serif`;
-        bsCtx.fillText(date, W / 2, by + boxH * 0.86);
-      } else if (bsState.style === "wedding") {
-        const h = Math.round(H * 0.13);
-        bsCtx.fillStyle = pal.panel;
-        bsCtx.fillRect(0, H - h, W, h);
-        bsCtx.fillStyle = bsState.accent;
-        bsCtx.fillRect(0, H - h, W, Math.max(3, H * 0.004));
-        bsCtx.textAlign = "center";
-        bsCtx.fillStyle = bsState.text;
-        bsCtx.font = `600 ${Math.round(Math.min(W, H) * 0.04)}px 'Cormorant Garamond', Georgia, serif`;
-        bsCtx.fillText(`${client} — ${date}`, W / 2, H - h * 0.56);
-        bsCtx.fillStyle = bsState.accent;
-        bsCtx.font = `500 ${Math.round(W * 0.014)}px Inter, sans-serif`;
-        bsCtx.fillText(vendor, W / 2, H - h * 0.22);
-      } else if (bsState.style === "grad") {
-        const bw = Math.min(W - pad * 2, Math.round(W * 0.45));
-        const bh = Math.round(H * 0.065);
-        bsCtx.fillStyle = bsState.accent;
-        drawRoundBox(bsCtx, pad, pad * 0.7, bw, bh, 999);
-        bsCtx.fill();
-        bsCtx.fillStyle = "#0c0c0f";
-        bsCtx.font = `700 ${Math.round(bh * 0.42)}px Inter, sans-serif`;
-        bsCtx.textAlign = "center";
-        bsCtx.textBaseline = "middle";
-        bsCtx.fillText(`SORIA.GRAD · ${date.toUpperCase()}`, pad + bw / 2, pad * 0.7 + bh / 2);
-        bsCtx.textBaseline = "alphabetic";
-        bsCtx.textAlign = "left";
-        bsCtx.fillStyle = bsState.text;
-        bsCtx.font = `700 ${Math.round(Math.min(W, H) * 0.048)}px Inter, sans-serif`;
-        bsCtx.fillText(client, pad, H - pad * 1.25);
-        bsCtx.fillStyle = bsState.accent;
-        bsCtx.font = `600 ${Math.round(W * 0.017)}px Inter, sans-serif`;
-        bsCtx.fillText(vendor, pad, H - pad * 0.6);
-      } else {
-        bsCtx.strokeStyle = bsState.accent;
-        bsCtx.lineWidth = Math.max(6, Math.min(W, H) * 0.011);
-        drawRoundBox(bsCtx, pad * 0.6, pad * 0.6, W - pad * 1.2, H - pad * 1.2, 22);
-        bsCtx.stroke();
-        const tw = Math.min(W - pad * 3, Math.round(W * 0.62));
-        const th = Math.round(H * 0.11);
-        const tx = (W - tw) / 2;
-        const ty = H - pad * 0.6 - th / 2;
-        bsCtx.fillStyle = pal.panel;
-        drawRoundBox(bsCtx, tx, ty, tw, th, 14);
-        bsCtx.fill();
-        bsCtx.strokeStyle = bsState.accent;
-        bsCtx.lineWidth = 2;
-        bsCtx.stroke();
-        bsCtx.textAlign = "center";
-        bsCtx.fillStyle = bsState.text;
-        bsCtx.font = `700 ${Math.round(Math.min(W, H) * 0.035)}px 'Cormorant Garamond', Georgia, serif`;
+        bsCtx.fillStyle = text;
+        bsCtx.font = getCanvasFont(bsState.font, titleSize * 0.72, 700);
         bsCtx.fillText(client, W / 2, ty + th * 0.45);
-        bsCtx.fillStyle = bsState.accent;
-        bsCtx.font = `600 ${Math.round(W * 0.013)}px Inter, sans-serif`;
-        bsCtx.fillText(`${vendor} · ${date}`, W / 2, ty + th * 0.8);
+        bsCtx.fillStyle = accent;
+        bsCtx.font = getCanvasFont("sans", subSize * 0.78, 600);
+        bsCtx.fillText(`${vendor}  ·  ${date}`, W / 2, ty + th * 0.8);
+
+      } else if (layout === "strip") {
+        const h = Math.round(H * 0.14);
+        bsCtx.fillStyle = panelFill;
+        bsCtx.fillRect(0, H - h, W, h);
+        bsCtx.fillStyle = accent;
+        bsCtx.fillRect(0, H - h, W, Math.max(4, bw * 1.6));
+        bsCtx.textAlign = "center";
+        bsCtx.fillStyle = text;
+        bsCtx.font = getCanvasFont(bsState.font, titleSize * 0.8, 700);
+        bsCtx.fillText(`${client}  —  ${date}`, W / 2, H - h * 0.56);
+        bsCtx.fillStyle = accent;
+        bsCtx.font = getCanvasFont("sans", subSize * 0.8, 600);
+        bsCtx.fillText(vendor.toUpperCase(), W / 2, H - h * 0.22);
+
+      } else if (layout === "badge") {
+        const boxW = Math.min(W - pad * 2, Math.round(W * (isPortrait ? 0.86 : 0.6)));
+        const boxH = Math.round(H * (isPortrait ? 0.16 : 0.2));
+        const bx = (W - boxW) / 2;
+        const by = H - boxH - pad * 0.8;
+        bsCtx.fillStyle = panelFill;
+        drawRoundBox(bsCtx, bx, by, boxW, boxH, 20);
+        bsCtx.fill();
+        bsCtx.strokeStyle = accent;
+        bsCtx.lineWidth = bw;
+        drawRoundBox(bsCtx, bx + 8, by + 8, boxW - 16, boxH - 16, 14);
+        bsCtx.stroke();
+
+        bsCtx.textAlign = "center";
+        bsCtx.fillStyle = accent;
+        bsCtx.font = getCanvasFont("sans", subSize * 0.78, 600);
+        bsCtx.fillText(`✦  ${vendor.toUpperCase()}  ✦`, W / 2, by + boxH * 0.3);
+        bsCtx.fillStyle = text;
+        bsCtx.font = getCanvasFont(bsState.font, titleSize * 0.92, 700);
+        bsCtx.fillText(client, W / 2, by + boxH * 0.63);
+        bsCtx.fillStyle = text;
+        bsCtx.globalAlpha = 0.85;
+        bsCtx.font = getCanvasFont(bsState.font, subSize * 0.86, 500);
+        bsCtx.fillText(date, W / 2, by + boxH * 0.86);
+        bsCtx.globalAlpha = 1;
+
+      } else if (layout === "corner") {
+        const arm = Math.round(Math.min(W, H) * 0.11);
+        bsCtx.strokeStyle = accent;
+        bsCtx.lineWidth = bw * 2;
+        // Top-left & Top-right & Bottom-left & Bottom-right brackets
+        bsCtx.beginPath();
+        bsCtx.moveTo(pad, pad + arm); bsCtx.lineTo(pad, pad); bsCtx.lineTo(pad + arm, pad);
+        bsCtx.moveTo(W - pad - arm, pad); bsCtx.lineTo(W - pad, pad); bsCtx.lineTo(W - pad, pad + arm);
+        bsCtx.moveTo(pad, H - pad - arm); bsCtx.lineTo(pad, H - pad); bsCtx.lineTo(pad + arm, H - pad);
+        bsCtx.moveTo(W - pad - arm, H - pad); bsCtx.lineTo(W - pad, H - pad); bsCtx.lineTo(W - pad, H - pad - arm);
+        bsCtx.stroke();
+
+        bsCtx.fillStyle = panelFill;
+        const cw = Math.min(W - pad * 3, Math.round(W * 0.56));
+        const ch = Math.round(H * 0.12);
+        drawRoundBox(bsCtx, pad * 1.1, H - pad * 1.1 - ch, cw, ch, 12);
+        bsCtx.fill();
+
+        bsCtx.textAlign = "left";
+        bsCtx.fillStyle = accent;
+        bsCtx.font = getCanvasFont("mono", subSize * 0.72, 700);
+        bsCtx.fillText(vendor.toUpperCase(), pad * 1.45, H - pad * 1.1 - ch * 0.62);
+        bsCtx.fillStyle = text;
+        bsCtx.font = getCanvasFont(bsState.font, titleSize * 0.75, 700);
+        bsCtx.fillText(client, pad * 1.45, H - pad * 1.1 - ch * 0.22);
+        bsCtx.textAlign = "right";
+        bsCtx.fillStyle = accent;
+        bsCtx.font = getCanvasFont("mono", subSize * 0.78, 600);
+        bsCtx.fillText(date, W - pad * 1.25, H - pad * 1.25);
+
+      } else if (layout === "arch") {
+        bsCtx.strokeStyle = accent;
+        bsCtx.lineWidth = bw * 1.6;
+        const ax = pad * 0.85, ay = pad * 0.85, aw = W - pad * 1.7, ah = H - pad * 1.7;
+        const archR = Math.min(aw / 2, ah * 0.35);
+        bsCtx.beginPath();
+        bsCtx.moveTo(ax, ay + ah);
+        bsCtx.lineTo(ax, ay + archR);
+        bsCtx.quadraticCurveTo(ax, ay, ax + aw / 2, ay);
+        bsCtx.quadraticCurveTo(ax + aw, ay, ax + aw, ay + archR);
+        bsCtx.lineTo(ax + aw, ay + ah);
+        bsCtx.closePath();
+        bsCtx.stroke();
+
+        bsCtx.fillStyle = panelFill;
+        drawRoundBox(bsCtx, ax + bw * 2, H - pad * 0.85 - H * 0.14, aw - bw * 4, H * 0.14, 12);
+        bsCtx.fill();
+        bsCtx.textAlign = "center";
+        bsCtx.fillStyle = text;
+        bsCtx.font = getCanvasFont(bsState.font, titleSize * 0.88, 700);
+        bsCtx.fillText(client, W / 2, H - pad * 0.85 - H * 0.068);
+        bsCtx.fillStyle = accent;
+        bsCtx.font = getCanvasFont("sans", subSize * 0.78, 600);
+        bsCtx.fillText(`${vendor}  ·  ${date}`, W / 2, H - pad * 0.85 - H * 0.024);
+
+      } else if (layout === "polaroid") {
+        const frameSide = pad * 0.85;
+        const frameBottom = Math.round(H * 0.19);
+        bsCtx.fillStyle = bsState.primary;
+        bsCtx.fillRect(0, 0, W, frameSide);
+        bsCtx.fillRect(0, 0, frameSide, H);
+        bsCtx.fillRect(W - frameSide, 0, frameSide, H);
+        bsCtx.fillRect(0, H - frameBottom, W, frameBottom);
+        bsCtx.strokeStyle = accent;
+        bsCtx.lineWidth = bw;
+        bsCtx.strokeRect(frameSide, frameSide, W - frameSide * 2, H - frameSide - frameBottom);
+
+        bsCtx.textAlign = "center";
+        bsCtx.fillStyle = text;
+        bsCtx.font = getCanvasFont(bsState.font, titleSize * 0.82, 700);
+        bsCtx.fillText(client, W / 2, H - frameBottom * 0.52);
+        bsCtx.fillStyle = accent;
+        bsCtx.font = getCanvasFont("mono", subSize * 0.78, 600);
+        bsCtx.fillText(`${vendor}  ·  ${date}`, W / 2, H - frameBottom * 0.22);
+
+      } else if (layout === "javanese") {
+        // Bingkai ornamen Jawa / Keraton dengan motif wajik sudut & gunungan kecil
+        bsCtx.strokeStyle = accent;
+        bsCtx.lineWidth = bw * 1.6;
+        drawRoundBox(bsCtx, pad * 0.65, pad * 0.65, W - pad * 1.3, H - pad * 1.3, 12);
+        bsCtx.stroke();
+        bsCtx.lineWidth = bw * 0.8;
+        drawRoundBox(bsCtx, pad * 0.9, pad * 0.9, W - pad * 1.8, H - pad * 1.8, 8);
+        bsCtx.stroke();
+
+        // Ornamen kawung/wajik di 4 sudut
+        const dSize = Math.round(Math.min(W, H) * 0.022);
+        const corners = [
+          [pad * 0.9, pad * 0.9], [W - pad * 0.9, pad * 0.9],
+          [pad * 0.9, H - pad * 0.9], [W - pad * 0.9, H - pad * 0.9]
+        ];
+        bsCtx.fillStyle = accent;
+        corners.forEach(([cx, cy]) => {
+          bsCtx.beginPath();
+          bsCtx.moveTo(cx, cy - dSize); bsCtx.lineTo(cx + dSize, cy);
+          bsCtx.lineTo(cx, cy + dSize); bsCtx.lineTo(cx - dSize, cy);
+          bsCtx.closePath();
+          bsCtx.fill();
+        });
+
+        const bwBox = Math.min(W - pad * 2.6, Math.round(W * (isPortrait ? 0.84 : 0.62)));
+        const bhBox = Math.round(H * 0.16);
+        const bx = (W - bwBox) / 2;
+        const by = H - pad * 0.9 - bhBox * 0.88;
+        bsCtx.fillStyle = panelFill;
+        drawRoundBox(bsCtx, bx, by, bwBox, bhBox, 10);
+        bsCtx.fill();
+        bsCtx.strokeStyle = accent;
+        bsCtx.lineWidth = bw;
+        bsCtx.stroke();
+
+        bsCtx.textAlign = "center";
+        bsCtx.fillStyle = accent;
+        bsCtx.font = getCanvasFont("serif", subSize * 0.85, 600);
+        bsCtx.fillText(`❖  ${vendor.toUpperCase()}  ❖`, W / 2, by + bhBox * 0.28);
+        bsCtx.fillStyle = text;
+        bsCtx.font = getCanvasFont("serif", titleSize * 0.92, 700);
+        bsCtx.fillText(client, W / 2, by + bhBox * 0.64);
+        bsCtx.fillStyle = accent;
+        bsCtx.font = getCanvasFont("sans", subSize * 0.72, 600);
+        bsCtx.fillText(date, W / 2, by + bhBox * 0.88);
+
+      } else if (layout === "botanical") {
+        bsCtx.strokeStyle = accent;
+        bsCtx.lineWidth = bw * 1.2;
+        drawRoundBox(bsCtx, pad * 0.75, pad * 0.75, W - pad * 1.5, H - pad * 1.5, 22);
+        bsCtx.stroke();
+        // Daun sederhana di sudut kiri atas & kanan bawah
+        const drawLeaf = (x, y, ang) => {
+          bsCtx.save();
+          bsCtx.translate(x, y);
+          bsCtx.rotate(ang);
+          bsCtx.fillStyle = accent;
+          bsCtx.beginPath();
+          bsCtx.ellipse(0, 0, pad * 0.55, pad * 0.18, 0, 0, Math.PI * 2);
+          bsCtx.fill();
+          bsCtx.restore();
+        };
+        drawLeaf(pad * 1.15, pad * 1.0, -0.4);
+        drawLeaf(pad * 1.45, pad * 1.35, 0.35);
+        drawLeaf(W - pad * 1.15, H - pad * 1.0, -0.4);
+        drawLeaf(W - pad * 1.45, H - pad * 1.35, 0.35);
+
+        const h = Math.round(H * 0.15);
+        bsCtx.fillStyle = panelFill;
+        bsCtx.fillRect(pad * 0.9, H - pad * 0.9 - h, W - pad * 1.8, h);
+        bsCtx.textAlign = "center";
+        bsCtx.fillStyle = text;
+        bsCtx.font = getCanvasFont(bsState.font, titleSize * 0.88, 700);
+        bsCtx.fillText(client, W / 2, H - pad * 0.9 - h * 0.46);
+        bsCtx.fillStyle = accent;
+        bsCtx.font = getCanvasFont("sans", subSize * 0.78, 600);
+        bsCtx.fillText(`${vendor}  ·  ${date}`, W / 2, H - pad * 0.9 - h * 0.16);
+
+      } else if (layout === "deco") {
+        bsCtx.strokeStyle = accent;
+        bsCtx.lineWidth = bw * 1.5;
+        bsCtx.strokeRect(pad * 0.65, pad * 0.65, W - pad * 1.3, H - pad * 1.3);
+        bsCtx.lineWidth = bw * 0.75;
+        bsCtx.strokeRect(pad * 0.9, pad * 0.9, W - pad * 1.8, H - pad * 1.8);
+        // Aksen garis Art Deco bawah
+        const boxW = Math.min(W - pad * 3, Math.round(W * 0.58));
+        const boxH = Math.round(H * 0.155);
+        const bx = (W - boxW) / 2;
+        const by = H - pad * 0.9 - boxH;
+        bsCtx.fillStyle = panelFill;
+        bsCtx.fillRect(bx, by, boxW, boxH);
+        bsCtx.strokeStyle = accent;
+        bsCtx.lineWidth = bw;
+        bsCtx.strokeRect(bx, by, boxW, boxH);
+        bsCtx.textAlign = "center";
+        bsCtx.fillStyle = accent;
+        bsCtx.font = getCanvasFont("sans", subSize * 0.72, 700);
+        bsCtx.fillText(vendor.toUpperCase(), W / 2, by + boxH * 0.28);
+        bsCtx.fillStyle = text;
+        bsCtx.font = getCanvasFont(bsState.font, titleSize * 0.9, 700);
+        bsCtx.fillText(client, W / 2, by + boxH * 0.63);
+        bsCtx.fillStyle = accent;
+        bsCtx.font = getCanvasFont("sans", subSize * 0.72, 600);
+        bsCtx.fillText(date, W / 2, by + boxH * 0.86);
+
+      } else if (layout === "letterbox") {
+        const barH = Math.round(H * 0.12);
+        bsCtx.fillStyle = panelFill;
+        bsCtx.fillRect(0, 0, W, barH);
+        bsCtx.fillRect(0, H - barH, W, barH);
+        bsCtx.fillStyle = accent;
+        bsCtx.fillRect(0, barH - 2, W, 2);
+        bsCtx.fillRect(0, H - barH, W, 2);
+
+        bsCtx.textAlign = "left";
+        bsCtx.fillStyle = accent;
+        bsCtx.font = getCanvasFont("mono", subSize * 0.82, 700);
+        bsCtx.fillText(vendor.toUpperCase(), pad, barH * 0.58);
+        bsCtx.textAlign = "right";
+        bsCtx.fillStyle = text;
+        bsCtx.font = getCanvasFont("mono", subSize * 0.78, 600);
+        bsCtx.fillText(date, W - pad, barH * 0.58);
+
+        bsCtx.textAlign = "center";
+        bsCtx.fillStyle = text;
+        bsCtx.font = getCanvasFont(bsState.font, titleSize * 0.82, 700);
+        bsCtx.fillText(client, W / 2, H - barH * 0.36);
+
+      } else if (layout === "magazine") {
+        const topGrad = bsCtx.createLinearGradient(0, 0, 0, H * 0.35);
+        topGrad.addColorStop(0, hexToRgba(bsState.primary, 0.88));
+        topGrad.addColorStop(1, "rgba(0,0,0,0)");
+        bsCtx.fillStyle = topGrad;
+        bsCtx.fillRect(0, 0, W, H * 0.35);
+
+        const botGrad = bsCtx.createLinearGradient(0, H * 0.65, 0, H);
+        botGrad.addColorStop(0, "rgba(0,0,0,0)");
+        botGrad.addColorStop(1, hexToRgba(bsState.primary, 0.92));
+        bsCtx.fillStyle = botGrad;
+        bsCtx.fillRect(0, H * 0.65, W, H * 0.35);
+
+        bsCtx.textAlign = "center";
+        bsCtx.fillStyle = accent;
+        bsCtx.font = getCanvasFont("serif", Math.min(W, H) * 0.088, 700);
+        bsCtx.fillText(vendor.toUpperCase(), W / 2, pad * 2.1);
+
+        bsCtx.textAlign = "left";
+        bsCtx.fillStyle = text;
+        bsCtx.font = getCanvasFont(bsState.font, titleSize * 1.05, 700);
+        bsCtx.fillText(client, pad, H - pad * 1.35);
+        bsCtx.fillStyle = accent;
+        bsCtx.font = getCanvasFont("sans", subSize * 0.9, 600);
+        bsCtx.fillText(`SPECIAL EDITION  ·  ${date}`, pad, H - pad * 0.65);
       }
+
       bsCtx.restore();
     }
 
     document.getElementById("bsClient").addEventListener("input", (e) => { bsState.client = e.target.value; renderBumperStudio(); });
     document.getElementById("bsVendor").addEventListener("input", (e) => { bsState.vendor = e.target.value; renderBumperStudio(); });
     document.getElementById("bsDate").addEventListener("input", (e) => { bsState.date = e.target.value; renderBumperStudio(); });
+    document.getElementById("bsPrimaryColor").addEventListener("input", (e) => { bsState.primary = e.target.value; renderBumperStudio(); });
     document.getElementById("bsAccentColor").addEventListener("input", (e) => { bsState.accent = e.target.value; renderBumperStudio(); });
     document.getElementById("bsTextColor").addEventListener("input", (e) => { bsState.text = e.target.value; renderBumperStudio(); });
     document.getElementById("bsSamplePhoto").addEventListener("change", (e) => { bsState.samplePhoto = e.target.checked; renderBumperStudio(); });
+    document.getElementById("bsPresetSearch").addEventListener("input", (e) => { bsState.presetSearch = e.target.value; renderPresetLibrary(); });
 
-    document.getElementById("bsStyleGrid").addEventListener("click", (e) => {
-      const btn = e.target.closest("[data-style]");
+    document.getElementById("bsCategoryTabs").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-cat]");
       if (!btn) return;
-      bsState.style = btn.dataset.style;
-      document.querySelectorAll("#bsStyleGrid .preset-btn").forEach((b) => b.classList.toggle("active", b === btn));
-      renderBumperStudio();
+      bsState.category = btn.dataset.cat;
+      document.querySelectorAll("#bsCategoryTabs .cat-chip").forEach((b) => b.classList.toggle("active", b === btn));
+      renderPresetLibrary();
+    });
+
+    document.getElementById("bsPresetLibrary").addEventListener("click", (e) => {
+      const card = e.target.closest("[data-preset-id]");
+      if (!card) return;
+      applyBumperPreset(card.dataset.presetId);
     });
 
     document.getElementById("bsRatioGrid").addEventListener("click", (e) => {
@@ -1535,26 +1878,12 @@
       renderBumperStudio();
     });
 
-    document.getElementById("bsPaletteGrid").addEventListener("click", (e) => {
-      const btn = e.target.closest("[data-palette]");
-      if (!btn) return;
-      const key = btn.dataset.palette;
-      const pal = PALETTE_MAP[key] || PALETTE_MAP.gold;
-      bsState.palette = key;
-      bsState.accent = pal.accent;
-      bsState.text = pal.text;
-      document.getElementById("bsAccentColor").value = pal.accent;
-      document.getElementById("bsTextColor").value = pal.text;
-      document.querySelectorAll("#bsPaletteGrid .palette-chip").forEach((b) => b.classList.toggle("active", b === btn));
-      renderBumperStudio();
-    });
-
     document.getElementById("bsDownloadPngBtn").addEventListener("click", () => {
       const prevSample = bsState.samplePhoto;
       if (prevSample) { bsState.samplePhoto = false; renderBumperStudio(); }
       const slug = (bsState.client || "bumper").toLowerCase().replace(/[^a-z0-9]+/g, "-");
       const link = document.createElement("a");
-      link.download = `bumper_${slug}_${bsState.ratio.replace(":", "x")}.png`;
+      link.download = `bumper_${slug}_${bsState.presetId}_${bsState.ratio.replace(":", "x")}.png`;
       link.href = bsCanvas.toDataURL("image/png");
       link.click();
       if (prevSample) { bsState.samplePhoto = true; renderBumperStudio(); }
@@ -1564,13 +1893,14 @@
     document.getElementById("bsUseForUploadBtn").addEventListener("click", () => {
       const prevSample = bsState.samplePhoto;
       if (prevSample) { bsState.samplePhoto = false; renderBumperStudio(); }
+      const activePreset = BUMPER_PRESETS.find((p) => p.id === bsState.presetId);
       const dataUrl = bsCanvas.toDataURL("image/png");
       const img = new Image();
       img.onload = () => {
         watermarkConfig.logoImg = img;
         watermarkConfig.enabled = true;
         watermarkConfig.fitMode = "contain";
-        watermarkConfig.logoLabel = `Bumper Studio: ${bsState.client} (${bsState.ratio})`;
+        watermarkConfig.logoLabel = `Bumper Studio: ${activePreset ? activePreset.name : bsState.client} (${bsState.ratio})`;
         document.getElementById("wmEnabled").checked = true;
         document.getElementById("wmFitMode").value = "contain";
         document.getElementById("wmActiveLogoInfo").textContent = `Sumber: ${watermarkConfig.logoLabel}`;
@@ -1870,7 +2200,8 @@
     renderBrandDetail("sony");
     applyGuestViewMode();
     initGuestInstagramPopup();
-    renderBumperStudio();
+    renderPresetLibrary();
+    applyBumperPreset("min-01");
     renderWmPreview();
     renderGallery();
     loadRemoteAlbum();
