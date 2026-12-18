@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Soria Photoshare — Soria Studio</title>
+  <style>
+    :root {
+      --bg: #0c0c0f;
+      --surface: #15151a;
+      --surface-2: #1e1e26;
+      --border: #2a2a35;
+      --text: #f4f4f6;
+      --muted: #9ca3af;
+      --accent: #e5c07b;
+      --accent-dark: #c9a259;
+      --ok: #34d399;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    a { color: inherit; text-decoration: none; }
+    button { font: inherit; cursor: pointer; border: none; background: none; color: inherit; }
+
+    /* Header */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(12, 12, 15, 0.88);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 20px;
+    }
+    .header-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand { display: flex; flex-direction: column; gap: 2px; }
+    .brand h1 { font-size: 18px; letter-spacing: 0.4px; font-weight: 700; }
+    .brand h1 span { color: var(--accent); }
+    .brand-meta { font-size: 12px; color: var(--muted); }
+
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 13px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .btn:hover { background: var(--surface-2); border-color: #3f3f4e; }
+    .btn-accent {
+      background: var(--accent);
+      color: #111;
+      border-color: var(--accent);
+    }
+    .btn-accent:hover { background: var(--accent-dark); border-color: var(--accent-dark); }
+    .btn-wa {
+      background: #163326;
+      border-color: #245c43;
+      color: #6ee7b7;
+    }
+    .btn-wa:hover { background: #1d4432; }
+    input[type="file"] { display: none; }
+
+    /* Main Container */
+    main {
+      flex: 1;
+      max-width: 1280px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* Camera Tether Hub */
+    .tether-hub {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+    .tether-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+    }
+    .tether-title { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 14px; }
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+    .dot.active { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+    .tether-body { padding: 16px 18px; display: grid; gap: 16px; }
+    .tether-body.hidden { display: none; }
+
+    .brand-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+    .tab-btn {
+      padding: 7px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--muted);
+    }
+    .tab-btn.active {
+      background: var(--surface-2);
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .tether-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+    }
+    .info-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    .info-card h3 { font-size: 13px; color: var(--accent); margin-bottom: 6px; }
+    .info-card ul { padding-left: 18px; color: var(--muted); }
+    .info-card li { margin-bottom: 4px; }
+    .tether-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .status-text { font-size: 12px; color: var(--muted); }
+
+    /* Filters */
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .filters { display: flex; flex-wrap: wrap; gap: 8px; }
+    .filter-btn {
+      padding: 7px 13px;
+      border-radius: 999px;
+      font-size: 13px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+    }
+    .filter-btn.active {
+      background: var(--accent);
+      color: #111;
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+    .count-label { font-size: 13px; color: var(--muted); }
+
+    /* Gallery Grid */
+    .gallery {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 14px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.15s, border-color 0.15s;
+    }
+    .card:hover { transform: translateY(-2px); border-color: #3f3f4e; }
+    .card-media {
+      position: relative;
+      aspect-ratio: 4 / 3;
+      overflow: hidden;
+      background: #09090b;
+      cursor: zoom-in;
+    }
+    .card-media img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .badge {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      background: rgba(12, 12, 15, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: var(--text);
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+    .card-footer {
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .filename {
+      font-size: 12.5px;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .dl-link {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent);
+      padding: 4px 9px;
+      border-radius: 6px;
+      border: 1px solid rgba(229, 192, 123, 0.35);
+      background: rgba(229, 192, 123, 0.08);
+      flex-shrink: 0;
+    }
+    .dl-link:hover { background: rgba(229, 192, 123, 0.18); }
+
+    .empty-state {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 48px 20px;
+      color: var(--muted);
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+    }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 16px 20px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    .footer-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* Modals */
+    .modal {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(0, 0, 0, 0.88);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal.open { display: flex; }
+
+    /* Lightbox */
+    .lightbox-box {
+      max-width: 960px;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .lightbox-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .lightbox-img-wrap {
+      position: relative;
+      background: #050507;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      max-height: 75vh;
+    }
+    .lightbox-img-wrap img {
+      max-width: 100%;
+      max-height: 75vh;
+      object-fit: contain;
+      display: block;
+    }
+    .nav-btn {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      background: rgba(15, 15, 20, 0.78);
+      border: 1px solid var(--border);
+      color: var(--text);
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      font-size: 18px;
+      display: grid;
+      place-items: center;
+    }
+    .nav-btn:hover { background: rgba(30, 30, 40, 0.95); }
+    .nav-prev { left: 12px; }
+    .nav-next { right: 12px; }
+
+    /* QR Modal */
+    .qr-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px;
+      max-width: 360px;
+      width: 100%;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .qr-box img {
+      width: 200px;
+      height: 200px;
+      margin: 0 auto;
+      background: #fff;
+      padding: 10px;
+      border-radius: 10px;
+    }
+    .link-preview {
+      font-size: 12px;
+      color: var(--muted);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+      border-radius: 8px;
+      word-break: break-all;
+    }
+
+    @media (max-width: 640px) {
+      .gallery { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <h1>Soria <span>Photoshare</span></h1>
+        <div class="brand-meta">
+          <span id="albumLabel">Album: DEMO-SORIA</span> · IG: <strong>@soria.photocinema</strong>
+        </div>
+      </div>
+      <div class="actions">
+        <label class="btn btn-accent">
+          + Upload Tamu
+          <input id="guestUpload" type="file" accept="image/*" multiple />
+        </label>
+        <button class="btn" id="openQrBtn" type="button">QR Album</button>
+        <button class="btn" id="toggleTetherBtn" type="button">Camera Hub</button>
+        <a class="btn btn-wa" href="https://wa.me/6289529117442?text=Halo%20min%20Soria,%20saya%20mau%20tanya%20soal%20album%20photoshare." target="_blank" rel="noopener">
+          WA 089529117442
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Camera Tether Hub -->
+    <section class="tether-hub" aria-label="Camera Tether Hub">
+      <div class="tether-head">
+        <div class="tether-title">
+          <span class="dot" id="watchDot"></span>
+          <span>Camera Tether Hub</span>
+        </div>
+        <div class="tether-controls">
+          <span class="status-text" id="watchStatus">Folder tether belum aktif</span>
+          <button class="btn btn-accent" id="watchFolderBtn" type="button">Auto-Watch Folder</button>
+          <button class="btn" id="simulateShotBtn" type="button">Simulasi Jepretan</button>
+        </div>
+      </div>
+      <div class="tether-body" id="tetherBody">
+        <div class="brand-tabs" id="brandTabs">
+          <button class="tab-btn active" data-brand="sony" type="button">Sony</button>
+          <button class="tab-btn" data-brand="fujifilm" type="button">Fujifilm</button>
+          <button class="tab-btn" data-brand="canon" type="button">Canon</button>
+          <button class="tab-btn" data-brand="nikon" type="button">Nikon</button>
+        </div>
+        <div class="tether-grid" id="brandDetail"></div>
+      </div>
+    </section>
+
+    <!-- Filters -->
+    <div class="filter-bar">
+      <div class="filters" id="filterBar">
+        <button class="filter-btn active" data-cat="Semua" type="button">Semua</button>
+        <button class="filter-btn" data-cat="Soria Photocinema" type="button">Soria Photocinema</button>
+        <button class="filter-btn" data-cat="SORIA.GRAD" type="button">SORIA.GRAD</button>
+        <button class="filter-btn" data-cat="Self Photo" type="button">Self Photo</button>
+        <button class="filter-btn" data-cat="Upload Tamu" type="button">Upload Tamu</button>
+      </div>
+      <div class="count-label" id="photoCount">0 foto</div>
+    </div>
+
+    <!-- Gallery -->
+    <section class="gallery" id="gallery"></section>
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+      <div>Soria Studio · Sorosutan, Umbulharjo, Yogyakarta · Instagram: <strong>@soria.photocinema</strong></div>
+      <div>Admin WhatsApp: <a href="https://wa.me/6289529117442" target="_blank" rel="noopener" style="color:var(--accent);">089529117442</a></div>
+    </div>
+  </footer>
+
+  <!-- Lightbox Modal -->
+  <div class="modal" id="lightboxModal" role="dialog" aria-modal="true" aria-label="Preview foto">
+    <div class="lightbox-box">
+      <div class="lightbox-top">
+        <div id="lbTitle" style="font-size:14px;font-weight:600;"></div>
+        <div style="display:flex;gap:8px;">
+          <a class="btn btn-accent" id="lbDownload" download>Unduh</a>
+          <button class="btn" id="lbClose" type="button">Tutup</button>
+        </div>
+      </div>
+      <div class="lightbox-img-wrap">
+        <button class="nav-btn nav-prev" id="lbPrev" type="button" aria-label="Sebelumnya">&#8249;</button>
+        <img id="lbImage" src="" alt="" />
+        <button class="nav-btn nav-next" id="lbNext" type="button" aria-label="Berikutnya">&#8250;</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- QR Modal -->
+  <div class="modal" id="qrModal" role="dialog" aria-modal="true" aria-label="QR Code Album">
+    <div class="qr-box">
+      <h2 style="font-size:16px;">Bagikan Album</h2>
+      <img id="qrImg" alt="QR Code Album" />
+      <div class="link-preview" id="albumUrlText"></div>
+      <div style="display:flex;gap:8px;justify-content:center;">
+        <button class="btn btn-accent" id="copyLinkBtn" type="button">Salin Tautan</button>
+        <button class="btn" id="qrClose" type="button">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = ""; // Opsional: isi URL Google Apps Script /exec jika ingin sinkronisasi Drive
+    const params = new URLSearchParams(location.search);
+    const albumCode = params.get("album") || "DEMO-SORIA";
+    document.getElementById("albumLabel").textContent = `Album: ${albumCode}`;
+
+    const cameraProfiles = {
+      sony: {
+        name: "Sony (Alpha / FX)",
+        software: "Imaging Edge Desktop / Remote & FTP Transfer",
+        features: [
+          "PC Remote via USB-C untuk simpan otomatis ke folder tether.",
+          "Dukungan FTP Transfer background dari bodi kamera ke laptop.",
+          "Mode penamaan file otomatis agar cepat muncul di galeri."
+        ],
+        workflow: [
+          "Hubungkan kamera ke laptop via kabel USB-C atau FTP Wi-Fi.",
+          "Arahkan folder tujuan simpan ke C:\\SoriaTether\\Active.",
+          "Klik Auto-Watch Folder di atas lalu pilih folder tersebut."
+        ]
+      },
+      fujifilm: {
+        name: "Fujifilm (X / GFX)",
+        software: "FUJIFILM X Acquire / Tethered Shooting",
+        features: [
+          "Kirim file JPEG dengan Film Simulation langsung saat shutter ditekan.",
+          "Opsi simpan RAW di SD card & JPEG siap unduh di folder laptop.",
+          "Stabil untuk sesi potret studio dan graduation."
+        ],
+        workflow: [
+          "Buka X Acquire dan aktifkan opsi 'Save only to PC' atau 'Card + PC'.",
+          "Pilih folder output C:\\SoriaTether\\Active.",
+          "Klik Auto-Watch Folder untuk memuat foto masuk secara real-time."
+        ]
+      },
+      canon: {
+        name: "Canon (EOS R / DSLR)",
+        software: "EOS Utility",
+        features: [
+          "Auto Transfer otomatis setelah jepretan via USB atau Wi-Fi.",
+          "Live View dari laptop untuk pengecekan komposisi & fokus.",
+          "Pemisahan folder otomatis per tanggal sesi."
+        ],
+        workflow: [
+          "Jalankan EOS Utility dan aktifkan Remote Shooting.",
+          "Atur destination folder ke C:\\SoriaTether\\Active.",
+          "Gunakan Auto-Watch Folder agar tamu langsung bisa mengunduh."
+        ]
+      },
+      nikon: {
+        name: "Nikon (Z / DSLR)",
+        software: "NX Tether / SnapBridge / FTP",
+        features: [
+          "Tethering cepat via USB dengan kontrol eksposur dasar.",
+          "Dukungan transfer FTP untuk alur liputan wedding/event.",
+          "Sinkronisasi instan ke folder lokal."
+        ],
+        workflow: [
+          "Sambungkan kamera ke NX Tether atau penerima FTP di laptop.",
+          "Simpan hasil jepretan ke C:\\SoriaTether\\Active.",
+          "Aktifkan Auto-Watch Folder pada halaman ini."
+        ]
+      }
+    };
+
+    let photos = [
+      { name: "SPC_0101.JPG", category: "Soria Photocinema", url: "https://images.unsplash.com/photo-1519741497674-611481863552?w=1200" },
+      { name: "SPC_0102.JPG", category: "Soria Photocinema", url: "https://images.unsplash.com/photo-1511285560929-80b456fea0bc?w=1200" },
+      { name: "GRAD_0201.JPG", category: "SORIA.GRAD", url: "https://images.unsplash.com/photo-1523050854058-8df90110c9f1?w=1200" },
+      { name: "GRAD_0202.JPG", category: "SORIA.GRAD", url: "https://images.unsplash.com/photo-1627556704290-2b1f5853ff78?w=1200" },
+      { name: "SELF_0301.JPG", category: "Self Photo", url: "https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?w=1200" },
+      { name: "SELF_0302.JPG", category: "Self Photo", url: "https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=1200" }
+    ];
+
+    let activeCategory = "Semua";
+    let filteredPhotos = [];
+    let currentIndex = 0;
+    let watchTimer = null;
+    let knownFiles = new Set();
+    let simCounter = 1;
+
+    function stripExt(name) {
+      return name.replace(/\.[^/.]+$/, "");
+    }
+
+    function renderBrandDetail(brandKey) {
+      const p = cameraProfiles[brandKey];
+      const container = document.getElementById("brandDetail");
+      container.innerHTML = `
+        <div class="info-card">
+          <h3>${p.name}</h3>
+          <div style="color:var(--text);margin-bottom:6px;font-weight:600;">${p.software}</div>
+          <ul>${p.features.map(item => `<li>${item}</li>`).join("")}</ul>
+        </div>
+        <div class="info-card">
+          <h3>Alur Koneksi ke Web</h3>
+          <ul>${p.workflow.map(item => `<li>${item}</li>`).join("")}</ul>
+        </div>
+      `;
+    }
+
+    function renderGallery() {
+      filteredPhotos = activeCategory === "Semua"
+        ? photos
+        : photos.filter(p => p.category === activeCategory);
+
+      document.getElementById("photoCount").textContent = `${filteredPhotos.length} foto`;
+      const el = document.getElementById("gallery");
+
+      if (!filteredPhotos.length) {
+        el.innerHTML = `<div class="empty-state">Belum ada foto di kategori <strong>${activeCategory}</strong>.</div>`;
+        return;
+      }
+
+      el.innerHTML = filteredPhotos.map((p, idx) => `
+        <article class="card">
+          <div class="card-media" onclick="openLightbox(${idx})">
+            <img src="${p.url}" alt="${stripExt(p.name)}" loading="lazy" />
+            <span class="badge">${p.category}</span>
+          </div>
+          <div class="card-footer">
+            <span class="filename" title="${p.name}">${stripExt(p.name)}</span>
+            <a class="dl-link" href="${p.url}" download="${p.name}" target="_blank" rel="noopener">Unduh</a>
+          </div>
+        </article>
+      `).join("");
+    }
+
+    function openLightbox(index) {
+      currentIndex = index;
+      updateLightbox();
+      document.getElementById("lightboxModal").classList.add("open");
+    }
+
+    function updateLightbox() {
+      const item = filteredPhotos[currentIndex];
+      if (!item) return;
+      document.getElementById("lbTitle").textContent = `${stripExt(item.name)} — ${item.category}`;
+      document.getElementById("lbImage").src = item.url;
+      document.getElementById("lbImage").alt = stripExt(item.name);
+      const dl = document.getElementById("lbDownload");
+      dl.href = item.url;
+      dl.download = item.name;
+    }
+
+    function closeLightbox() {
+      document.getElementById("lightboxModal").classList.remove("open");
+    }
+
+    function stepLightbox(delta) {
+      if (!filteredPhotos.length) return;
+      currentIndex = (currentIndex + delta + filteredPhotos.length) % filteredPhotos.length;
+      updateLightbox();
+    }
+
+    // Event Listeners
+    document.getElementById("brandTabs").addEventListener("click", (e) => {
+      const btn = e.target.closest(".tab-btn");
+      if (!btn) return;
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      renderBrandDetail(btn.dataset.brand);
+    });
+
+    document.getElementById("toggleTetherBtn").addEventListener("click", () => {
+      document.getElementById("tetherBody").classList.toggle("hidden");
+    });
+
+    document.getElementById("filterBar").addEventListener("click", (e) => {
+      const btn = e.target.closest(".filter-btn");
+      if (!btn) return;
+      document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      activeCategory = btn.dataset.cat;
+      renderGallery();
+    });
+
+    document.getElementById("guestUpload").addEventListener("change", (e) => {
+      const files = [...e.target.files];
+      if (!files.length) return;
+      files.forEach(file => {
+        const objectUrl = URL.createObjectURL(file);
+        photos.unshift({
+          name: file.name,
+          category: "Upload Tamu",
+          url: objectUrl
+        });
+      });
+      activeCategory = "Upload Tamu";
+      document.querySelectorAll(".filter-btn").forEach(b => {
+        b.classList.toggle("active", b.dataset.cat === "Upload Tamu");
+      });
+      renderGallery();
+      e.target.value = "";
+    });
+
+    // Auto-Watch Folder (File System Access API)
+    document.getElementById("watchFolderBtn").addEventListener("click", async () => {
+      const statusEl = document.getElementById("watchStatus");
+      const dotEl = document.getElementById("watchDot");
+      if (!("showDirectoryPicker" in window)) {
+        statusEl.textContent = "Browser ini tidak mendukung Auto-Watch (gunakan Chrome/Edge via HTTPS atau localhost).";
+        return;
+      }
+      try {
+        const dirHandle = await window.showDirectoryPicker({ mode: "read" });
+        if (watchTimer) clearInterval(watchTimer);
+        dotEl.classList.add("active");
+        statusEl.textContent = `Memantau folder: ${dirHandle.name}`;
+
+        const scan = async () => {
+          let added = 0;
+          for await (const [name, handle] of dirHandle.entries()) {
+            if (handle.kind !== "file") continue;
+            if (!/\.(jpe?g|png|webp)$/i.test(name)) continue;
+            if (knownFiles.has(name)) continue;
+            const file = await handle.getFile();
+            knownFiles.add(name);
+            photos.unshift({
+              name,
+              category: "Soria Photocinema",
+              url: URL.createObjectURL(file)
+            });
+            added++;
+          }
+          if (added > 0) renderGallery();
+        };
+
+        await scan();
+        watchTimer = setInterval(scan, 2500);
+      } catch (err) {
+        statusEl.textContent = "Pemilihan folder dibatalkan.";
+      }
+    });
+
+    // Simulate Incoming Tether Shot
+    document.getElementById("simulateShotBtn").addEventListener("click", () => {
+      const urlList = [
+        "https://images.unsplash.com/photo-1522673607200-164d1b6ce486?w=1200",
+        "https://images.unsplash.com/photo-1519225421980-715cb0215aed?w=1200",
+        "https://images.unsplash.com/photo-1529636798458-92182e662485?w=1200"
+      ];
+      const num = String(simCounter++).padStart(3, "0");
+      photos.unshift({
+        name: `TETHER_${num}.JPG`,
+        category: "Soria Photocinema",
+        url: urlList[(simCounter - 2) % urlList.length]
+      });
+      document.getElementById("watchDot").classList.add("active");
+      document.getElementById("watchStatus").textContent = `Jepretan baru masuk: TETHER_${num}`;
+      renderGallery();
+    });
+
+    // Lightbox events
+    document.getElementById("lbClose").addEventListener("click", closeLightbox);
+    document.getElementById("lbPrev").addEventListener("click", () => stepLightbox(-1));
+    document.getElementById("lbNext").addEventListener("click", () => stepLightbox(1));
+    document.getElementById("lightboxModal").addEventListener("click", (e) => {
+      if (e.target.id === "lightboxModal") closeLightbox();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (!document.getElementById("lightboxModal").classList.contains("open")) return;
+      if (e.key === "Escape") closeLightbox();
+      if (e.key === "ArrowLeft") stepLightbox(-1);
+      if (e.key === "ArrowRight") stepLightbox(1);
+    });
+
+    // QR Modal
+    document.getElementById("openQrBtn").addEventListener("click", () => {
+      const url = location.href;
+      document.getElementById("albumUrlText").textContent = url;
+      document.getElementById("qrImg").src = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(url)}`;
+      document.getElementById("qrModal").classList.add("open");
+    });
+    document.getElementById("qrClose").addEventListener("click", () => {
+      document.getElementById("qrModal").classList.remove("open");
+    });
+    document.getElementById("qrModal").addEventListener("click", (e) => {
+      if (e.target.id === "qrModal") document.getElementById("qrModal").classList.remove("open");
+    });
+    document.getElementById("copyLinkBtn").addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(location.href);
+        document.getElementById("copyLinkBtn").textContent = "Tersalin!";
+        setTimeout(() => (document.getElementById("copyLinkBtn").textContent = "Salin Tautan"), 1500);
+      } catch {}
+    });
+
+    // Optional remote load via Google Apps Script
+    async function loadRemoteAlbum() {
+      if (!API_URL) return;
+      try {
+        const res = await fetch(`${API_URL}?action=list&album=${encodeURIComponent(albumCode)}`);
+        const data = await res.json();
+        if (Array.isArray(data.photos) && data.photos.length) {
+          photos = data.photos;
+          renderGallery();
+        }
+      } catch {}
+    }
+
+    renderBrandDetail("sony");
+    renderGallery();
+    loadRemoteAlbum();
+  </script>
+</body>
+</html>
