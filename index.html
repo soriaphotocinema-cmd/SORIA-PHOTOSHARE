@@ -456,25 +456,62 @@
           <option value="GRAD-02">GRAD-02 (SORIA.GRAD)</option>
           <option value="SELF-03">SELF-03 (Self Photo)</option>
         </select>
+        <div class="status-text" id="driveTargetInfo" style="margin-top:8px;">
+          Target: album terpilih / Upload Tamu
+        </div>
       </div>
+
       <div class="info-card">
-        <h3>Posisi &amp; Teks Bumper</h3>
+        <h3>Posisi, Fit &amp; Teks Bumper</h3>
         <div style="display:grid;gap:8px;margin-top:6px;">
+          <select id="wmFitMode" class="btn">
+            <option value="contain">Fit (Proporsional / Contain)</option>
+            <option value="width-fit">Fit Lebar Kanvas</option>
+            <option value="height-fit">Fit Tinggi Kanvas</option>
+            <option value="cover">Full Frame (Cover)</option>
+            <option value="tile">Ulangi (Tile / Grid)</option>
+          </select>
           <select id="wmPosition" class="btn">
             <option value="bottom-right">Kanan Bawah</option>
             <option value="bottom-left">Kiri Bawah</option>
             <option value="top-right">Kanan Atas</option>
             <option value="top-left">Kiri Atas</option>
             <option value="center">Tengah</option>
+            <option value="custom">Koordinat Manual (X / Y)</option>
           </select>
           <input id="wmText" type="text" value="@soria.photocinema" class="btn" style="text-align:left;" />
         </div>
       </div>
+
       <div class="info-card">
-        <h3>Ukuran &amp; Transparansi</h3>
-        <div style="display:grid;gap:8px;margin-top:6px;font-size:12px;color:var(--muted);">
-          <label>Skala Bumper: <input id="wmScale" type="range" min="0.08" max="0.45" step="0.01" value="0.18" /></label>
-          <label>Opasitas: <input id="wmOpacity" type="range" min="0.15" max="1" step="0.05" value="0.55" /></label>
+        <h3>Ukuran, Transparansi &amp; Koordinat</h3>
+        <div style="display:grid;gap:7px;margin-top:6px;font-size:12px;color:var(--muted);">
+          <label>Skala Bumper: <span id="wmScaleVal">18%</span>
+            <input id="wmScale" type="range" min="0.08" max="0.45" step="0.01" value="0.18" />
+          </label>
+          <label>Opasitas: <span id="wmOpacityVal">55%</span>
+            <input id="wmOpacity" type="range" min="0.15" max="1" step="0.05" value="0.55" />
+          </label>
+          <label>Horizontal (X): <span id="wmXVal">95%</span>
+            <input id="wmOffsetX" type="range" min="0" max="100" step="1" value="95" />
+          </label>
+          <label>Vertical (Y): <span id="wmYVal">95%</span>
+            <input id="wmOffsetY" type="range" min="0" max="100" step="1" value="95" />
+          </label>
+          <label>Padding / Margin: <span id="wmPadVal">3%</span>
+            <input id="wmPad" type="range" min="0" max="15" step="1" value="3" />
+          </label>
+          <label>Rotasi: <span id="wmRotVal">0°</span>
+            <input id="wmRotate" type="range" min="-45" max="45" step="1" value="0" />
+          </label>
+        </div>
+      </div>
+
+      <div class="info-card">
+        <h3>Live Canvas Preview (Bisa Di-drag)</h3>
+        <canvas id="wmPreviewCanvas" width="480" height="320" style="width:100%;aspect-ratio:3/2;background:#09090d;border:1px solid var(--border);border-radius:8px;cursor:grab;display:block;margin-top:6px;"></canvas>
+        <div class="status-text" style="margin-top:6px;">
+          Seret bumper di kanvas untuk mengubah posisi ke <strong>Koordinat Manual</strong>.
         </div>
       </div>
     </div>
@@ -748,6 +785,99 @@
   renderGallery();
   e.target.value = "";
   });
+    const wmCanvas = document.getElementById("wmPreviewCanvas");
+const wmCtx = wmCanvas.getContext("2d");
+let isDraggingBumper = false;
+
+function syncDriveTargetLabel() {
+  const folder = typeof activeAlbumFolder !== "undefined" ? activeAlbumFolder : albumCode;
+  const el = document.getElementById("driveTargetInfo");
+  if (!el) return;
+  el.textContent = API_URL
+    ? `Drive aktif: ${folder} / Upload Tamu`
+    : `Mode lokal (API_URL kosong): ${folder} / Upload Tamu`;
+}
+
+function renderWmPreview() {
+  const w = wmCanvas.width;
+  const h = wmCanvas.height;
+  wmCtx.clearRect(0, 0, w, h);
+
+  wmCtx.strokeStyle = "rgba(255,255,255,0.08)";
+  wmCtx.lineWidth = 1;
+  for (let x = 0; x <= w; x += w / 6) {
+    wmCtx.beginPath(); wmCtx.moveTo(x, 0); wmCtx.lineTo(x, h); wmCtx.stroke();
+  }
+  for (let y = 0; y <= h; y += h / 4) {
+    wmCtx.beginPath(); wmCtx.moveTo(0, y); wmCtx.lineTo(w, y); wmCtx.stroke();
+  }
+
+  drawWatermark(wmCtx, w, h, watermarkConfig);
+
+  document.getElementById("wmScaleVal").textContent = `${Math.round(watermarkConfig.scale * 100)}%`;
+  document.getElementById("wmOpacityVal").textContent = `${Math.round(watermarkConfig.opacity * 100)}%`;
+  document.getElementById("wmXVal").textContent = `${Math.round(watermarkConfig.offsetX * 100)}%`;
+  document.getElementById("wmYVal").textContent = `${Math.round(watermarkConfig.offsetY * 100)}%`;
+  document.getElementById("wmPadVal").textContent = `${Math.round(watermarkConfig.padPct * 100)}%`;
+  document.getElementById("wmRotVal").textContent = `${watermarkConfig.rotateDeg}°`;
+}
+
+document.getElementById("wmFitMode").addEventListener("change", (e) => {
+  watermarkConfig.fitMode = e.target.value;
+  renderWmPreview();
+});
+document.getElementById("wmOffsetX").addEventListener("input", (e) => {
+  watermarkConfig.offsetX = Number(e.target.value) / 100;
+  watermarkConfig.position = "custom";
+  document.getElementById("wmPosition").value = "custom";
+  renderWmPreview();
+});
+document.getElementById("wmOffsetY").addEventListener("input", (e) => {
+  watermarkConfig.offsetY = Number(e.target.value) / 100;
+  watermarkConfig.position = "custom";
+  document.getElementById("wmPosition").value = "custom";
+  renderWmPreview();
+});
+document.getElementById("wmPad").addEventListener("input", (e) => {
+  watermarkConfig.padPct = Number(e.target.value) / 100;
+  renderWmPreview();
+});
+document.getElementById("wmRotate").addEventListener("input", (e) => {
+  watermarkConfig.rotateDeg = Number(e.target.value);
+  renderWmPreview();
+});
+
+function updateBumperFromPointer(e) {
+  const rect = wmCanvas.getBoundingClientRect();
+  const xPct = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+  const yPct = Math.min(1, Math.max(0, (e.clientY - rect.top) / rect.height));
+  watermarkConfig.offsetX = xPct;
+  watermarkConfig.offsetY = yPct;
+  watermarkConfig.position = "custom";
+  document.getElementById("wmPosition").value = "custom";
+  document.getElementById("wmOffsetX").value = String(Math.round(xPct * 100));
+  document.getElementById("wmOffsetY").value = String(Math.round(yPct * 100));
+  renderWmPreview();
+}
+
+wmCanvas.addEventListener("pointerdown", (e) => {
+  isDraggingBumper = true;
+  wmCanvas.setPointerCapture(e.pointerId);
+  wmCanvas.style.cursor = "grabbing";
+  updateBumperFromPointer(e);
+});
+wmCanvas.addEventListener("pointermove", (e) => {
+  if (!isDraggingBumper) return;
+  updateBumperFromPointer(e);
+});
+wmCanvas.addEventListener("pointerup", () => {
+  isDraggingBumper = false;
+  wmCanvas.style.cursor = "grab";
+});
+
+syncDriveTargetLabel();
+renderWmPreview();
+})
 
     // Auto-Watch Folder (File System Access API)
     document.getElementById("watchFolderBtn").addEventListener("click", async () => {
