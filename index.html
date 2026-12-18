@@ -431,7 +431,55 @@
       </div>
       <div class="count-label" id="photoCount">0 foto</div>
     </div>
-
+<section class="tether-hub" aria-label="Pengaturan Bumper dan Folder Upload">
+  <div class="tether-head">
+    <div class="tether-title">
+      <span>Bumper / Watermark &amp; Folder Upload</span>
+    </div>
+    <div class="tether-controls">
+      <label class="status-text" style="display:flex;align-items:center;gap:6px;">
+        <input id="wmEnabled" type="checkbox" checked /> Aktifkan saat upload
+      </label>
+      <label class="btn" style="padding:6px 10px;">
+        PNG Bumper
+        <input id="wmLogoInput" type="file" accept="image/png,image/webp" />
+      </label>
+    </div>
+  </div>
+  <div class="tether-body">
+    <div class="tether-grid">
+      <div class="info-card">
+        <h3>Folder Tujuan Otomatis</h3>
+        <select id="albumSelect" class="btn" style="width:100%;margin-top:6px;">
+          <option value="DEMO-SORIA">DEMO-SORIA</option>
+          <option value="WED-01">WED-01 (Soria Photocinema)</option>
+          <option value="GRAD-02">GRAD-02 (SORIA.GRAD)</option>
+          <option value="SELF-03">SELF-03 (Self Photo)</option>
+        </select>
+      </div>
+      <div class="info-card">
+        <h3>Posisi &amp; Teks Bumper</h3>
+        <div style="display:grid;gap:8px;margin-top:6px;">
+          <select id="wmPosition" class="btn">
+            <option value="bottom-right">Kanan Bawah</option>
+            <option value="bottom-left">Kiri Bawah</option>
+            <option value="top-right">Kanan Atas</option>
+            <option value="top-left">Kiri Atas</option>
+            <option value="center">Tengah</option>
+          </select>
+          <input id="wmText" type="text" value="@soria.photocinema" class="btn" style="text-align:left;" />
+        </div>
+      </div>
+      <div class="info-card">
+        <h3>Ukuran &amp; Transparansi</h3>
+        <div style="display:grid;gap:8px;margin-top:6px;font-size:12px;color:var(--muted);">
+          <label>Skala Bumper: <input id="wmScale" type="range" min="0.08" max="0.45" step="0.01" value="0.18" /></label>
+          <label>Opasitas: <input id="wmOpacity" type="range" min="0.15" max="1" step="0.05" value="0.55" /></label>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
     <!-- Gallery -->
     <section class="gallery" id="gallery"></section>
   </main>
@@ -664,16 +712,26 @@
   const files = [...e.target.files];
   if (!files.length) return;
 
-  for (const file of files) {
+  for (const rawFile of files) {
+    const file = watermarkConfig.enabled
+      ? await applyWatermarkToFile(rawFile, watermarkConfig)
+      : rawFile;
+
     if (!API_URL) {
-      photos.unshift({ name: file.name, category: "Upload Tamu", url: URL.createObjectURL(file) });
+      photos.unshift({
+        name: file.name,
+        category: "Upload Tamu",
+        url: URL.createObjectURL(file)
+      });
       continue;
     }
+
     const base64Data = await fileToBase64(file);
     const res = await fetch(API_URL, {
       method: "POST",
       body: JSON.stringify({
-        album: albumCode,
+        album: activeAlbumFolder,
+        subfolder: "Upload Tamu",
         fileName: file.name,
         mimeType: file.type,
         base64Data
@@ -799,65 +857,6 @@
     renderBrandDetail("sony");
     renderGallery();
     loadRemoteAlbum();
-    const watermarkConfig = {
-  enabled: true,
-  text: "@soria.photocinema",
-  logoImg: null, // opsional: HTMLImageElement dari input PNG bumper
-  position: "bottom-right", // top-left | top-right | bottom-left | bottom-right | center
-  opacity: 0.55,
-  scale: 0.18 // proporsi lebar gambar
-};
-
-function drawWatermark(ctx, width, height, cfg) {
-  if (!cfg.enabled) return;
-  ctx.save();
-  ctx.globalAlpha = cfg.opacity;
-
-  const pad = Math.round(Math.min(width, height) * 0.03);
-  let x = pad, y = pad;
-
-  if (cfg.logoImg) {
-    const targetW = Math.round(width * cfg.scale);
-    const targetH = Math.round((cfg.logoImg.height / cfg.logoImg.width) * targetW);
-    if (cfg.position.includes("right")) x = width - targetW - pad;
-    if (cfg.position.includes("bottom")) y = height - targetH - pad;
-    if (cfg.position === "center") {
-      x = Math.round((width - targetW) / 2);
-      y = Math.round((height - targetH) / 2);
-    }
-    ctx.drawImage(cfg.logoImg, x, y, targetW, targetH);
-  } else if (cfg.text) {
-    const fontSize = Math.max(16, Math.round(Math.min(width, height) * 0.032));
-    ctx.font = `600 ${fontSize}px system-ui, sans-serif`;
-    ctx.fillStyle = "#ffffff";
-    ctx.textBaseline = "bottom";
-    const textW = ctx.measureText(cfg.text).width;
-
-    if (cfg.position.includes("right")) x = width - textW - pad;
-    if (cfg.position === "center") x = Math.round((width - textW) / 2);
-    y = cfg.position.startsWith("top")
-      ? pad + fontSize
-      : cfg.position === "center"
-        ? Math.round(height / 2 + fontSize / 2)
-        : height - pad;
-
-    ctx.fillText(cfg.text, x, y);
-  }
-  ctx.restore();
-}
-
-async function applyWatermarkToFile(file, cfg) {
-  const bitmap = await createImageBitmap(file);
-  const canvas = document.createElement("canvas");
-  canvas.width = bitmap.width;
-  canvas.height = bitmap.height;
-  const ctx = canvas.getContext("2d");
-  ctx.drawImage(bitmap, 0, 0);
-  drawWatermark(ctx, canvas.width, canvas.height, cfg);
-
-  const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.9));
-  return new File([blob], file.name.replace(/\.[^/.]+$/, ".jpg"), { type: "image/jpeg" });
-}
   </script>
 </body>
 </html>
