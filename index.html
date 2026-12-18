@@ -1169,18 +1169,45 @@
       renderUploadQueue();
     }
 
+    let queueHideTimer = null;
     function renderUploadQueue() {
       const panel = document.getElementById("uploadQueuePanel");
       const list = document.getElementById("uploadQueueList");
       const summary = document.getElementById("uploadQueueSummary");
+      if (!panel || !list || !summary) return;
+
+      const activeItems = uploadQueue.filter(
+        (q) => q.state === "received" || q.state === "processing" || q.state === "uploading"
+      );
+
       if (!uploadQueue.length || isGuestView) {
         panel.classList.add("hidden");
+        clearTimeout(queueHideTimer);
         return;
       }
-      panel.classList.remove("hidden");
+
+      // Tampilkan selama ada file yang sedang diproses/diunggah
+      if (activeItems.length > 0) {
+        clearTimeout(queueHideTimer);
+        panel.classList.remove("hidden");
+      } else {
+        // Semua sudah selesai/gagal: beri jeda singkat lalu sembunyikan & bersihkan
+        clearTimeout(queueHideTimer);
+        queueHideTimer = setTimeout(() => {
+          const stillActive = uploadQueue.some(
+            (q) => q.state === "received" || q.state === "processing" || q.state === "uploading"
+          );
+          if (!stillActive) {
+            uploadQueue.length = 0;
+            panel.classList.add("hidden");
+            list.innerHTML = "";
+          }
+        }, 4000);
+      }
+
       const doneCount = uploadQueue.filter((q) => q.state === "done").length;
       const errCount = uploadQueue.filter((q) => q.state === "error").length;
-      const pendingCount = uploadQueue.length - doneCount - errCount;
+      const pendingCount = activeItems.length;
       summary.textContent = `Status Foto: ${doneCount} terunggah · ${pendingCount} proses${errCount ? ` · ${errCount} gagal` : ""}`;
 
       list.innerHTML = uploadQueue.slice(0, 20).map((q) => `
