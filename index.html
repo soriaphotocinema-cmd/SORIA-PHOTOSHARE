@@ -439,11 +439,6 @@
       text-transform: uppercase;
       letter-spacing: 0.5px;
     }
-    .preset-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 8px;
-    }
     .preset-btn {
       padding: 9px 11px;
       border-radius: 9px;
@@ -779,7 +774,7 @@
       <div class="brand">
         <h1>Soria <span>Photoshare</span></h1>
         <div class="brand-meta">
-          <span id="albumLabel">Album: ALBUM</span> · IG: <strong>@soria.photocinema</strong>
+          <span id="albumLabel">Album: ALBUM</span> · IG: <strong>@soria.photocinema</strong> · <span id="lastSyncLabel">Sync: -</span>
         </div>
       </div>
       <div class="actions">
@@ -787,6 +782,7 @@
           + Upload Tamu
           <input id="guestUpload" type="file" accept="image/*" multiple />
         </label>
+        <button class="btn" id="headerRefreshBtn" type="button" title="Muat ulang foto album">Refresh</button>
         <button class="btn" id="openQrBtn" type="button">QR Album</button>
         <button class="btn btn-ig" id="openIgBtn" type="button" style="display:none;">IG SORIA.PHOTOCINEMA</button>
         <button class="btn" id="lockNowBtn" type="button">Kunci</button>
@@ -1125,6 +1121,9 @@
     let tetherSubfolder = "Tether";
     let isUploading = false;
     let watchTimer = null;
+    let autoRefreshTimer = null;
+    let isFetchingAlbum = false;
+    let lastPhotoSignature = "";
     let lastShareUrl = location.href;
     const knownFiles = new Set();
     const uploadingFiles = new Set();
@@ -1301,6 +1300,7 @@
       } else if (idx >= 0) {
         photos.splice(idx, 1);
       }
+      lastPhotoSignature = getPhotoSignature(photos);
       renderGallery();
 
       if (!fileId) return;
@@ -1309,6 +1309,7 @@
           method: "POST",
           body: JSON.stringify({
             action: "delete",
+            id: fileId,
             fileId,
             adminKey: DELETE_KEY,
             deleteKey: DELETE_KEY
@@ -1418,7 +1419,7 @@
         try {
           const res = await fetch(API_URL, {
             method: "POST",
-            body: JSON.stringify({ action: "update_passcode", adminKey, newPasscode })
+            body: JSON.stringify({ action: "update_passcode", adminKey, deleteKey: adminKey, newPasscode })
           });
           const data = await res.json();
           if (data.ok) okEl.textContent = "Passcode baru berhasil disimpan.";
@@ -1435,6 +1436,7 @@
       document.getElementById("mainMenuNav").style.display = "none";
       document.getElementById("lockNowBtn").style.display = "none";
       document.getElementById("guestUploadBtn").style.display = "none";
+      document.getElementById("headerRefreshBtn").style.display = "inline-flex";
       document.getElementById("openIgBtn").style.display = "inline-flex";
       document.getElementById("albumLabel").textContent = `Album: ${activeAlbumFolder}`;
     }
@@ -1959,6 +1961,7 @@
             const result = await res.json();
             if (result.ok && result.photo) {
               photos.unshift(result.photo);
+              lastPhotoSignature = getPhotoSignature(photos);
               updateQueueItem(qId, "Terunggah", "done");
               renderGallery();
             } else {
@@ -1996,6 +1999,7 @@
         const result = await res.json();
         if (result.ok && result.photo) {
           photos.unshift({ ...result.photo, category: "Tether" });
+          lastPhotoSignature = getPhotoSignature(photos);
           statusEl.textContent = `Terkirim ke Drive: ${file.name}`;
           updateQueueItem(qId, "Terunggah", "done");
         } else {
@@ -2048,9 +2052,10 @@
       const parsedId = extractFolderIdClient(raw);
       activeFolderId = parsedId;
       activeAlbumFolder = parsedId ? `FOLDER-${parsedId.slice(0, 6)}` : (albumCode || "ROOT");
+      lastPhotoSignature = "";
       document.getElementById("albumLabel").textContent = `Album: ${activeAlbumFolder}`;
       document.getElementById("driveTargetInfo").textContent = activeFolderId ? `Target Drive ID: ${activeFolderId}` : `Drive aktif: ${activeAlbumFolder} / Upload Tamu`;
-      loadRemoteAlbum();
+      loadRemoteAlbum({ silent: false });
     });
 
     document.getElementById("searchInput").addEventListener("input", (e) => { searchQuery = e.target.value; renderGallery(); });
@@ -2076,7 +2081,36 @@
       setTimeout(() => (document.getElementById("copyLinkBtn").textContent = "Salin Tautan"), 1500);
     });
 
-    async function loadRemoteAlbum() {
+    function getPhotoSignature(list) {
+      if (!Array.isArray(list) || !list.length) return "";
+      return list
+        .map((p, i) => `${p.id || p.fileId || ""}::${p.fileName || p.name || i}::${p.category || ""}`)
+        .join("|");
+    }
+
+    function setRefreshButtonState(loading, label) {
+      const btn = document.getElementById("headerRefreshBtn");
+      if (!btn) return;
+      btn.disabled = Boolean(loading);
+      btn.textContent = label || (loading ? "Memuat..." : "Refresh");
+    }
+
+    function updateLastSyncLabel() {
+      const el = document.getElementById("lastSyncLabel");
+      if (!el) return;
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, "0");
+      const mm = String(now.getMinutes()).padStart(2, "0");
+      const ss = String(now.getSeconds()).padStart(2, "0");
+      el.textContent = `Sync: ${hh}:${mm}:${ss}`;
+    }
+
+    async function loadRemoteAlbum(options = {}) {
+      const { silent = false } = options;
+      if (isFetchingAlbum) return;
+      isFetchingAlbum = true;
+      if (!silent) setRefreshButtonState(true, "Memuat...");
+
       const q = new URLSearchParams({ action: "list" });
       if (activeFolderId) q.set("folderId", activeFolderId);
       if (albumCode) q.set("album", albumCode);
@@ -2087,21 +2121,65 @@
         const res = await fetch(`${API_URL}?${q.toString()}`, { cache: "no-store" });
         const data = await res.json();
         if (data && data.ok && Array.isArray(data.photos)) {
+          const nextSig = getPhotoSignature(data.photos);
+          const changed = nextSig !== lastPhotoSignature;
           photos = data.photos;
+          lastPhotoSignature = nextSig;
+          updateLastSyncLabel();
+
+          if (changed || !gallery.children.length) {
+            renderGallery();
+          } else {
+            document.getElementById("photoCount").textContent = `${filteredPhotos.length} foto`;
+            document.getElementById("navPhotoCount").textContent = String(photos.length);
+          }
+        } else if (!silent) {
+          photos = [];
+          lastPhotoSignature = "";
           renderGallery();
-      } else {
-        photos = [];
-        renderGallery();
-        if (gallery) {
-          gallery.innerHTML = `<div class="empty-state">Album kosong atau belum terbaca (${data?.error || "cek folderId/album"}).</div>`;
+          if (gallery) {
+            gallery.innerHTML = `<div class="empty-state">Album kosong atau belum terbaca (${data?.error || "cek folderId/album"}).</div>`;
+          }
         }
-      }
-    } catch {
-      if (gallery && !photos.length) {
-        gallery.innerHTML = `<div class="empty-state">Gagal memuat foto dari server Apps Script.</div>`;
+      } catch {
+        if (!silent && gallery && !photos.length) {
+          gallery.innerHTML = `<div class="empty-state">Gagal memuat foto dari server Apps Script.</div>`;
+        }
+      } finally {
+        isFetchingAlbum = false;
+        if (!silent) setRefreshButtonState(false, "Refresh");
       }
     }
-  }
+
+    function startGuestAutoRefresh(intervalMs = 10000) {
+      stopGuestAutoRefresh();
+      if (!isGuestView) return;
+      autoRefreshTimer = setInterval(() => {
+        if (document.hidden) return;
+        if (document.getElementById("lightboxModal")?.classList.contains("open")) return;
+        if (document.getElementById("qrModal")?.classList.contains("open")) return;
+        if (document.getElementById("igModal")?.classList.contains("open")) return;
+        if (isFetchingAlbum || isUploading) return;
+        loadRemoteAlbum({ silent: true });
+      }, intervalMs);
+    }
+
+    function stopGuestAutoRefresh() {
+      if (autoRefreshTimer) {
+        clearInterval(autoRefreshTimer);
+        autoRefreshTimer = null;
+      }
+    }
+
+    document.getElementById("headerRefreshBtn")?.addEventListener("click", () => {
+      loadRemoteAlbum({ silent: false });
+    });
+
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && isGuestView && !isFetchingAlbum && !isUploading) {
+        loadRemoteAlbum({ silent: true });
+      }
+    });
 
     initLockScreen();
     renderBrandDetail("sony");
@@ -2111,7 +2189,9 @@
     applyBumperPreset("min-01");
     renderWmPreview();
     renderGallery();
-    loadRemoteAlbum();
+    loadRemoteAlbum({ silent: false }).then(() => {
+      startGuestAutoRefresh(10000);
+    });
   </script>
 </body>
 </html>
