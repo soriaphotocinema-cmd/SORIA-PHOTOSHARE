@@ -431,92 +431,96 @@
       </div>
       <div class="count-label" id="photoCount">0 foto</div>
     </div>
-<section class="tether-hub" aria-label="Pengaturan Bumper dan Folder Upload">
-  <div class="tether-head">
-    <div class="tether-title">
-      <span>Bumper / Watermark &amp; Folder Upload</span>
-    </div>
-    <div class="tether-controls">
-      <label class="status-text" style="display:flex;align-items:center;gap:6px;">
-        <input id="wmEnabled" type="checkbox" checked /> Aktifkan saat upload
-      </label>
-      <label class="btn" style="padding:6px 10px;">
-        PNG Bumper
-        <input id="wmLogoInput" type="file" accept="image/png,image/webp" />
-      </label>
-    </div>
-  </div>
-  <div class="tether-body">
-    <div class="tether-grid">
-      <div class="info-card">
-        <h3>Folder Tujuan Otomatis</h3>
-        <select id="albumSelect" class="btn" style="width:100%;margin-top:6px;">
-          <option value="DEMO-SORIA">DEMO-SORIA</option>
-          <option value="WED-01">WED-01 (Soria Photocinema)</option>
-          <option value="GRAD-02">GRAD-02 (SORIA.GRAD)</option>
-          <option value="SELF-03">SELF-03 (Self Photo)</option>
-        </select>
-        <div class="status-text" id="driveTargetInfo" style="margin-top:8px;">
-          Target: album terpilih / Upload Tamu
-        </div>
-      </div>
 
-      <div class="info-card">
-        <h3>Posisi, Fit &amp; Teks Bumper</h3>
-        <div style="display:grid;gap:8px;margin-top:6px;">
-          <select id="wmFitMode" class="btn">
-            <option value="contain">Fit (Proporsional / Contain)</option>
-            <option value="width-fit">Fit Lebar Kanvas</option>
-            <option value="height-fit">Fit Tinggi Kanvas</option>
-            <option value="cover">Full Frame (Cover)</option>
-            <option value="tile">Ulangi (Tile / Grid)</option>
-          </select>
-          <select id="wmPosition" class="btn">
-            <option value="bottom-right">Kanan Bawah</option>
-            <option value="bottom-left">Kiri Bawah</option>
-            <option value="top-right">Kanan Atas</option>
-            <option value="top-left">Kiri Atas</option>
-            <option value="center">Tengah</option>
-            <option value="custom">Koordinat Manual (X / Y)</option>
-          </select>
-          <input id="wmText" type="text" value="@soria.photocinema" class="btn" style="text-align:left;" />
+    <!-- Bumper / Watermark & Folder Upload -->
+    <section class="tether-hub" aria-label="Pengaturan Bumper dan Folder Upload">
+      <div class="tether-head">
+        <div class="tether-title">
+          <span>Bumper / Watermark &amp; Folder Upload</span>
+        </div>
+        <div class="tether-controls">
+          <label class="status-text" style="display:flex;align-items:center;gap:6px;">
+            <input id="wmEnabled" type="checkbox" checked /> Aktifkan saat upload
+          </label>
+          <label class="btn" style="padding:6px 10px;">
+            PNG Bumper
+            <input id="wmLogoInput" type="file" accept="image/png,image/webp" />
+          </label>
+          <button class="btn" id="wmResetBtn" type="button">Reset</button>
         </div>
       </div>
+      <div class="tether-body">
+        <div class="tether-grid">
+          <div class="info-card">
+            <h3>Folder Tujuan Otomatis</h3>
+            <select id="albumSelect" class="btn" style="width:100%;margin-top:6px;">
+              <option value="DEMO-SORIA">DEMO-SORIA</option>
+              <option value="WED-01">WED-01 (Soria Photocinema)</option>
+              <option value="GRAD-02">GRAD-02 (SORIA.GRAD)</option>
+              <option value="SELF-03">SELF-03 (Self Photo)</option>
+            </select>
+            <div class="status-text" id="driveTargetInfo" style="margin-top:8px;">
+              Target: album terpilih / Upload Tamu
+            </div>
+          </div>
 
-      <div class="info-card">
-        <h3>Ukuran, Transparansi &amp; Koordinat</h3>
-        <div style="display:grid;gap:7px;margin-top:6px;font-size:12px;color:var(--muted);">
-          <label>Skala Bumper: <span id="wmScaleVal">18%</span>
-            <input id="wmScale" type="range" min="0.08" max="0.45" step="0.01" value="0.18" />
-          </label>
-          <label>Opasitas: <span id="wmOpacityVal">55%</span>
-            <input id="wmOpacity" type="range" min="0.15" max="1" step="0.05" value="0.55" />
-          </label>
-          <label>Horizontal (X): <span id="wmXVal">95%</span>
-            <input id="wmOffsetX" type="range" min="0" max="100" step="1" value="95" />
-          </label>
-          <label>Vertical (Y): <span id="wmYVal">95%</span>
-            <input id="wmOffsetY" type="range" min="0" max="100" step="1" value="95" />
-          </label>
-          <label>Padding / Margin: <span id="wmPadVal">3%</span>
-            <input id="wmPad" type="range" min="0" max="15" step="1" value="3" />
-          </label>
-          <label>Rotasi: <span id="wmRotVal">0°</span>
-            <input id="wmRotate" type="range" min="-45" max="45" step="1" value="0" />
-          </label>
-        </div>
-      </div>
+          <div class="info-card">
+            <h3>Posisi, Fit &amp; Teks Bumper</h3>
+            <div style="display:grid;gap:8px;margin-top:6px;">
+              <select id="wmFitMode" class="btn">
+                <option value="contain">Fit (Proporsional / Contain)</option>
+                <option value="width-fit">Fit Lebar Kanvas</option>
+                <option value="height-fit">Fit Tinggi Kanvas</option>
+                <option value="cover">Full Frame (Cover)</option>
+                <option value="tile">Ulangi (Tile / Grid)</option>
+              </select>
+              <select id="wmPosition" class="btn">
+                <option value="bottom-right">Kanan Bawah</option>
+                <option value="bottom-left">Kiri Bawah</option>
+                <option value="top-right">Kanan Atas</option>
+                <option value="top-left">Kiri Atas</option>
+                <option value="center">Tengah</option>
+                <option value="custom">Koordinat Manual (X / Y)</option>
+              </select>
+              <input id="wmText" type="text" value="@soria.photocinema" class="btn" style="text-align:left;" />
+            </div>
+          </div>
 
-      <div class="info-card">
-        <h3>Live Canvas Preview (Bisa Di-drag)</h3>
-        <canvas id="wmPreviewCanvas" width="480" height="320" style="width:100%;aspect-ratio:3/2;background:#09090d;border:1px solid var(--border);border-radius:8px;cursor:grab;display:block;margin-top:6px;"></canvas>
-        <div class="status-text" style="margin-top:6px;">
-          Seret bumper di kanvas untuk mengubah posisi ke <strong>Koordinat Manual</strong>.
+          <div class="info-card">
+            <h3>Ukuran, Transparansi &amp; Koordinat</h3>
+            <div style="display:grid;gap:7px;margin-top:6px;font-size:12px;color:var(--muted);">
+              <label>Skala Bumper: <span id="wmScaleVal">18%</span>
+                <input id="wmScale" type="range" min="0.08" max="0.45" step="0.01" value="0.18" />
+              </label>
+              <label>Opasitas: <span id="wmOpacityVal">55%</span>
+                <input id="wmOpacity" type="range" min="0.15" max="1" step="0.05" value="0.55" />
+              </label>
+              <label>Horizontal (X): <span id="wmXVal">95%</span>
+                <input id="wmOffsetX" type="range" min="0" max="100" step="1" value="95" />
+              </label>
+              <label>Vertical (Y): <span id="wmYVal">95%</span>
+                <input id="wmOffsetY" type="range" min="0" max="100" step="1" value="95" />
+              </label>
+              <label>Padding / Margin: <span id="wmPadVal">3%</span>
+                <input id="wmPad" type="range" min="0" max="15" step="1" value="3" />
+              </label>
+              <label>Rotasi: <span id="wmRotVal">0°</span>
+                <input id="wmRotate" type="range" min="-45" max="45" step="1" value="0" />
+              </label>
+            </div>
+          </div>
+
+          <div class="info-card">
+            <h3>Live Canvas Preview (Bisa Di-drag)</h3>
+            <canvas id="wmPreviewCanvas" width="480" height="320" style="width:100%;aspect-ratio:3/2;background:#09090d;border:1px solid var(--border);border-radius:8px;cursor:grab;display:block;margin-top:6px;"></canvas>
+            <div class="status-text" style="margin-top:6px;">
+              Seret bumper di kanvas untuk mengubah posisi ke <strong>Koordinat Manual</strong>.
+            </div>
+          </div>
         </div>
       </div>
-    </div>
-  </div>
-</section>
+    </section>
+
     <!-- Gallery -->
     <section class="gallery" id="gallery"></section>
   </main>
@@ -560,10 +564,11 @@
   </div>
 
   <script>
-    const API_URL = "https://script.google.com/macros/s/AKfycbzchjY0rh5SOE7Eh6zVHe0xYwx3ogvSYNWb_-mPgO5GLLs_hf13KD3HZUL4aX0KsDIISw/exec"; // Opsional: isi URL Google Apps Script /exec jika ingin sinkronisasi Drive
+    const API_URL = "https://script.google.com/macros/s/AKfycbzchjY0rh5SOE7Eh6zVHe0xYwx3ogvSYNWb_-mPgO5GLLs_hf13KD3HZUL4aX0KsDIISw/exec";
     const params = new URLSearchParams(location.search);
     const albumCode = params.get("album") || "DEMO-SORIA";
-    document.getElementById("albumLabel").textContent = `Album: ${albumCode}`;
+    let activeAlbumFolder = albumCode;
+    document.getElementById("albumLabel").textContent = `Album: ${activeAlbumFolder}`;
 
     const cameraProfiles = {
       sony: {
@@ -633,6 +638,20 @@
       { name: "SELF_0302.JPG", category: "Self Photo", url: "https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=1200" }
     ];
 
+    const watermarkConfig = {
+      enabled: true,
+      text: "@soria.photocinema",
+      logoImg: null,
+      position: "bottom-right",
+      fitMode: "contain",
+      scale: 0.18,
+      opacity: 0.55,
+      offsetX: 0.95,
+      offsetY: 0.95,
+      padPct: 0.03,
+      rotateDeg: 0
+    };
+
     let activeCategory = "Semua";
     let filteredPhotos = [];
     let currentIndex = 0;
@@ -642,6 +661,116 @@
 
     function stripExt(name) {
       return name.replace(/\.[^/.]+$/, "");
+    }
+
+    function fileToBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result.split(",")[1]);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function computeBumperBox(width, height, aspect, cfg) {
+      const padX = width * cfg.padPct;
+      const padY = height * cfg.padPct;
+      const availW = Math.max(1, width - padX * 2);
+      const availH = Math.max(1, height - padY * 2);
+
+      let drawW = width * cfg.scale;
+      let drawH = drawW / aspect;
+
+      if (cfg.fitMode === "width-fit") {
+        drawW = availW;
+        drawH = drawW / aspect;
+      } else if (cfg.fitMode === "height-fit") {
+        drawH = availH;
+        drawW = drawH * aspect;
+      } else if (cfg.fitMode === "contain") {
+        const ratio = Math.min(availW / drawW, availH / drawH, 1);
+        drawW *= ratio;
+        drawH *= ratio;
+      } else if (cfg.fitMode === "cover") {
+        const scaleCover = Math.max(width / drawW, height / drawH);
+        drawW *= scaleCover;
+        drawH *= scaleCover;
+      }
+
+      let cx = width * cfg.offsetX;
+      let cy = height * cfg.offsetY;
+
+      if (cfg.position !== "custom") {
+        if (cfg.position.includes("left")) cx = padX + drawW / 2;
+        if (cfg.position.includes("right")) cx = width - padX - drawW / 2;
+        if (cfg.position.startsWith("top")) cy = padY + drawH / 2;
+        if (cfg.position.includes("bottom")) cy = height - padY - drawH / 2;
+        if (cfg.position === "center") { cx = width / 2; cy = height / 2; }
+      }
+
+      return { w: drawW, h: drawH, cx, cy };
+    }
+
+    function drawWatermark(ctx, width, height, cfg) {
+      if (!cfg.enabled) return;
+      ctx.save();
+      ctx.globalAlpha = cfg.opacity;
+
+      const aspect = cfg.logoImg ? (cfg.logoImg.width / cfg.logoImg.height) : 3.2;
+
+      if (cfg.fitMode === "tile") {
+        const box = computeBumperBox(width, height, aspect, { ...cfg, fitMode: "contain" });
+        const stepX = Math.max(120, box.w * 1.6);
+        const stepY = Math.max(70, box.h * 2.2);
+        for (let y = -height; y < height * 2; y += stepY) {
+          for (let x = -width; x < width * 2; x += stepX) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate((cfg.rotateDeg * Math.PI) / 180);
+            if (cfg.logoImg) {
+              ctx.drawImage(cfg.logoImg, -box.w / 2, -box.h / 2, box.w, box.h);
+            } else if (cfg.text) {
+              ctx.font = `600 ${Math.max(14, box.h * 0.6)}px system-ui, sans-serif`;
+              ctx.fillStyle = "#ffffff";
+              ctx.textAlign = "center";
+              ctx.textBaseline = "middle";
+              ctx.fillText(cfg.text, 0, 0);
+            }
+            ctx.restore();
+          }
+        }
+        ctx.restore();
+        return;
+      }
+
+      const box = computeBumperBox(width, height, aspect, cfg);
+      ctx.translate(box.cx, box.cy);
+      ctx.rotate((cfg.rotateDeg * Math.PI) / 180);
+
+      if (cfg.logoImg) {
+        ctx.drawImage(cfg.logoImg, -box.w / 2, -box.h / 2, box.w, box.h);
+      } else if (cfg.text) {
+        const fontSize = Math.max(16, Math.round(box.h * 0.65));
+        ctx.font = `600 ${fontSize}px system-ui, sans-serif`;
+        ctx.fillStyle = "#ffffff";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(cfg.text, 0, 0);
+      }
+      ctx.restore();
+    }
+
+    async function applyWatermarkToFile(file, cfg) {
+      const bitmap = await createImageBitmap(file);
+      const canvas = document.createElement("canvas");
+      canvas.width = bitmap.width;
+      canvas.height = bitmap.height;
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(bitmap, 0, 0);
+      drawWatermark(ctx, canvas.width, canvas.height, cfg);
+
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.9));
+      return new File([blob], file.name.replace(/\.[^/.]+$/, ".jpg"), { type: "image/jpeg" });
     }
 
     function renderBrandDetail(brandKey) {
@@ -681,7 +810,7 @@
           </div>
           <div class="card-footer">
             <span class="filename" title="${p.name}">${stripExt(p.name)}</span>
-            <a class="dl-link" href="${p.url}" download="${p.name}" target="_blank" rel="noopener">Unduh</a>
+            <a class="dl-link" href="${p.downloadUrl || p.url}" download="${p.name}" target="_blank" rel="noopener">Unduh</a>
           </div>
         </article>
       `).join("");
@@ -700,7 +829,7 @@
       document.getElementById("lbImage").src = item.url;
       document.getElementById("lbImage").alt = stripExt(item.name);
       const dl = document.getElementById("lbDownload");
-      dl.href = item.url;
+      dl.href = item.downloadUrl || item.url;
       dl.download = item.name;
     }
 
@@ -736,148 +865,220 @@
       renderGallery();
     });
 
-    function fileToBase64(file) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result.split(",")[1]);
-    reader.onerror = reject;
-    reader.readAsDataURL(file);
-  });
-}
+    document.getElementById("guestUpload").addEventListener("change", async (e) => {
+      const files = [...e.target.files];
+      if (!files.length) return;
 
-  document.getElementById("guestUpload").addEventListener("change", async (e) => {
-  const files = [...e.target.files];
-  if (!files.length) return;
+      for (const rawFile of files) {
+        const file = watermarkConfig.enabled
+          ? await applyWatermarkToFile(rawFile, watermarkConfig)
+          : rawFile;
 
-  for (const rawFile of files) {
-    const file = watermarkConfig.enabled
-      ? await applyWatermarkToFile(rawFile, watermarkConfig)
-      : rawFile;
+        if (!API_URL) {
+          photos.unshift({
+            name: file.name,
+            category: "Upload Tamu",
+            url: URL.createObjectURL(file)
+          });
+          continue;
+        }
 
-    if (!API_URL) {
-      photos.unshift({
-        name: file.name,
-        category: "Upload Tamu",
-        url: URL.createObjectURL(file)
+        try {
+          const base64Data = await fileToBase64(file);
+          const res = await fetch(API_URL, {
+            method: "POST",
+            body: JSON.stringify({
+              album: activeAlbumFolder,
+              subfolder: "Upload Tamu",
+              fileName: file.name,
+              mimeType: file.type,
+              base64Data
+            })
+          });
+          const result = await res.json();
+          if (result.ok && result.photo) {
+            photos.unshift(result.photo);
+          } else {
+            alert(result.error || "Upload ke Google Drive gagal.");
+          }
+        } catch (err) {
+          alert(`Gagal mengunggah ${file.name}: ${err.message}`);
+        }
+      }
+
+      activeCategory = "Upload Tamu";
+      document.querySelectorAll(".filter-btn").forEach(b => {
+        b.classList.toggle("active", b.dataset.cat === "Upload Tamu");
       });
-      continue;
+      renderGallery();
+      e.target.value = "";
+    });
+
+    // Bumper Controls & Live Preview
+    const wmCanvas = document.getElementById("wmPreviewCanvas");
+    const wmCtx = wmCanvas.getContext("2d");
+    let isDraggingBumper = false;
+
+    function syncDriveTargetLabel() {
+      const el = document.getElementById("driveTargetInfo");
+      if (!el) return;
+      el.textContent = API_URL
+        ? `Drive aktif: ${activeAlbumFolder} / Upload Tamu`
+        : `Mode lokal (API_URL kosong): ${activeAlbumFolder} / Upload Tamu`;
     }
 
-    const base64Data = await fileToBase64(file);
-    const res = await fetch(API_URL, {
-      method: "POST",
-      body: JSON.stringify({
-        album: activeAlbumFolder,
-        subfolder: "Upload Tamu",
-        fileName: file.name,
-        mimeType: file.type,
-        base64Data
-      })
+    function syncBumperInputs() {
+      document.getElementById("wmEnabled").checked = watermarkConfig.enabled;
+      document.getElementById("wmFitMode").value = watermarkConfig.fitMode;
+      document.getElementById("wmPosition").value = watermarkConfig.position;
+      document.getElementById("wmText").value = watermarkConfig.text;
+      document.getElementById("wmScale").value = String(watermarkConfig.scale);
+      document.getElementById("wmOpacity").value = String(watermarkConfig.opacity);
+      document.getElementById("wmOffsetX").value = String(Math.round(watermarkConfig.offsetX * 100));
+      document.getElementById("wmOffsetY").value = String(Math.round(watermarkConfig.offsetY * 100));
+      document.getElementById("wmPad").value = String(Math.round(watermarkConfig.padPct * 100));
+      document.getElementById("wmRotate").value = String(watermarkConfig.rotateDeg);
+    }
+
+    function renderWmPreview() {
+      const w = wmCanvas.width;
+      const h = wmCanvas.height;
+      wmCtx.clearRect(0, 0, w, h);
+
+      wmCtx.strokeStyle = "rgba(255,255,255,0.08)";
+      wmCtx.lineWidth = 1;
+      for (let x = 0; x <= w; x += w / 6) {
+        wmCtx.beginPath(); wmCtx.moveTo(x, 0); wmCtx.lineTo(x, h); wmCtx.stroke();
+      }
+      for (let y = 0; y <= h; y += h / 4) {
+        wmCtx.beginPath(); wmCtx.moveTo(0, y); wmCtx.lineTo(w, y); wmCtx.stroke();
+      }
+
+      drawWatermark(wmCtx, w, h, watermarkConfig);
+
+      document.getElementById("wmScaleVal").textContent = `${Math.round(watermarkConfig.scale * 100)}%`;
+      document.getElementById("wmOpacityVal").textContent = `${Math.round(watermarkConfig.opacity * 100)}%`;
+      document.getElementById("wmXVal").textContent = `${Math.round(watermarkConfig.offsetX * 100)}%`;
+      document.getElementById("wmYVal").textContent = `${Math.round(watermarkConfig.offsetY * 100)}%`;
+      document.getElementById("wmPadVal").textContent = `${Math.round(watermarkConfig.padPct * 100)}%`;
+      document.getElementById("wmRotVal").textContent = `${watermarkConfig.rotateDeg}°`;
+    }
+
+    const albumSelectEl = document.getElementById("albumSelect");
+    if (![...albumSelectEl.options].some(o => o.value === activeAlbumFolder)) {
+      const opt = document.createElement("option");
+      opt.value = activeAlbumFolder;
+      opt.textContent = activeAlbumFolder;
+      albumSelectEl.prepend(opt);
+    }
+    albumSelectEl.value = activeAlbumFolder;
+    albumSelectEl.addEventListener("change", () => {
+      activeAlbumFolder = albumSelectEl.value;
+      document.getElementById("albumLabel").textContent = `Album: ${activeAlbumFolder}`;
+      syncDriveTargetLabel();
+      loadRemoteAlbum();
     });
-    const result = await res.json();
-    if (result.ok && result.photo) photos.unshift(result.photo);
-  }
 
-  activeCategory = "Upload Tamu";
-  document.querySelectorAll(".filter-btn").forEach(b => {
-    b.classList.toggle("active", b.dataset.cat === "Upload Tamu");
-  });
-  renderGallery();
-  e.target.value = "";
-  });
-    const wmCanvas = document.getElementById("wmPreviewCanvas");
-const wmCtx = wmCanvas.getContext("2d");
-let isDraggingBumper = false;
+    document.getElementById("wmEnabled").addEventListener("change", (e) => {
+      watermarkConfig.enabled = e.target.checked;
+      renderWmPreview();
+    });
+    document.getElementById("wmFitMode").addEventListener("change", (e) => {
+      watermarkConfig.fitMode = e.target.value;
+      renderWmPreview();
+    });
+    document.getElementById("wmPosition").addEventListener("change", (e) => {
+      watermarkConfig.position = e.target.value;
+      renderWmPreview();
+    });
+    document.getElementById("wmText").addEventListener("input", (e) => {
+      watermarkConfig.text = e.target.value;
+      renderWmPreview();
+    });
+    document.getElementById("wmScale").addEventListener("input", (e) => {
+      watermarkConfig.scale = parseFloat(e.target.value);
+      renderWmPreview();
+    });
+    document.getElementById("wmOpacity").addEventListener("input", (e) => {
+      watermarkConfig.opacity = parseFloat(e.target.value);
+      renderWmPreview();
+    });
+    document.getElementById("wmOffsetX").addEventListener("input", (e) => {
+      watermarkConfig.offsetX = Number(e.target.value) / 100;
+      watermarkConfig.position = "custom";
+      document.getElementById("wmPosition").value = "custom";
+      renderWmPreview();
+    });
+    document.getElementById("wmOffsetY").addEventListener("input", (e) => {
+      watermarkConfig.offsetY = Number(e.target.value) / 100;
+      watermarkConfig.position = "custom";
+      document.getElementById("wmPosition").value = "custom";
+      renderWmPreview();
+    });
+    document.getElementById("wmPad").addEventListener("input", (e) => {
+      watermarkConfig.padPct = Number(e.target.value) / 100;
+      renderWmPreview();
+    });
+    document.getElementById("wmRotate").addEventListener("input", (e) => {
+      watermarkConfig.rotateDeg = Number(e.target.value);
+      renderWmPreview();
+    });
+    document.getElementById("wmLogoInput").addEventListener("change", (e) => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      const img = new Image();
+      img.onload = () => {
+        watermarkConfig.logoImg = img;
+        renderWmPreview();
+      };
+      img.src = URL.createObjectURL(f);
+    });
+    document.getElementById("wmResetBtn").addEventListener("click", () => {
+      Object.assign(watermarkConfig, {
+        enabled: true,
+        text: "@soria.photocinema",
+        logoImg: null,
+        position: "bottom-right",
+        fitMode: "contain",
+        scale: 0.18,
+        opacity: 0.55,
+        offsetX: 0.95,
+        offsetY: 0.95,
+        padPct: 0.03,
+        rotateDeg: 0
+      });
+      document.getElementById("wmLogoInput").value = "";
+      syncBumperInputs();
+      renderWmPreview();
+    });
 
-function syncDriveTargetLabel() {
-  const folder = typeof activeAlbumFolder !== "undefined" ? activeAlbumFolder : albumCode;
-  const el = document.getElementById("driveTargetInfo");
-  if (!el) return;
-  el.textContent = API_URL
-    ? `Drive aktif: ${folder} / Upload Tamu`
-    : `Mode lokal (API_URL kosong): ${folder} / Upload Tamu`;
-}
+    function updateBumperFromPointer(e) {
+      const rect = wmCanvas.getBoundingClientRect();
+      const xPct = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+      const yPct = Math.min(1, Math.max(0, (e.clientY - rect.top) / rect.height));
+      watermarkConfig.offsetX = xPct;
+      watermarkConfig.offsetY = yPct;
+      watermarkConfig.position = "custom";
+      document.getElementById("wmPosition").value = "custom";
+      document.getElementById("wmOffsetX").value = String(Math.round(xPct * 100));
+      document.getElementById("wmOffsetY").value = String(Math.round(yPct * 100));
+      renderWmPreview();
+    }
 
-function renderWmPreview() {
-  const w = wmCanvas.width;
-  const h = wmCanvas.height;
-  wmCtx.clearRect(0, 0, w, h);
-
-  wmCtx.strokeStyle = "rgba(255,255,255,0.08)";
-  wmCtx.lineWidth = 1;
-  for (let x = 0; x <= w; x += w / 6) {
-    wmCtx.beginPath(); wmCtx.moveTo(x, 0); wmCtx.lineTo(x, h); wmCtx.stroke();
-  }
-  for (let y = 0; y <= h; y += h / 4) {
-    wmCtx.beginPath(); wmCtx.moveTo(0, y); wmCtx.lineTo(w, y); wmCtx.stroke();
-  }
-
-  drawWatermark(wmCtx, w, h, watermarkConfig);
-
-  document.getElementById("wmScaleVal").textContent = `${Math.round(watermarkConfig.scale * 100)}%`;
-  document.getElementById("wmOpacityVal").textContent = `${Math.round(watermarkConfig.opacity * 100)}%`;
-  document.getElementById("wmXVal").textContent = `${Math.round(watermarkConfig.offsetX * 100)}%`;
-  document.getElementById("wmYVal").textContent = `${Math.round(watermarkConfig.offsetY * 100)}%`;
-  document.getElementById("wmPadVal").textContent = `${Math.round(watermarkConfig.padPct * 100)}%`;
-  document.getElementById("wmRotVal").textContent = `${watermarkConfig.rotateDeg}°`;
-}
-
-document.getElementById("wmFitMode").addEventListener("change", (e) => {
-  watermarkConfig.fitMode = e.target.value;
-  renderWmPreview();
-});
-document.getElementById("wmOffsetX").addEventListener("input", (e) => {
-  watermarkConfig.offsetX = Number(e.target.value) / 100;
-  watermarkConfig.position = "custom";
-  document.getElementById("wmPosition").value = "custom";
-  renderWmPreview();
-});
-document.getElementById("wmOffsetY").addEventListener("input", (e) => {
-  watermarkConfig.offsetY = Number(e.target.value) / 100;
-  watermarkConfig.position = "custom";
-  document.getElementById("wmPosition").value = "custom";
-  renderWmPreview();
-});
-document.getElementById("wmPad").addEventListener("input", (e) => {
-  watermarkConfig.padPct = Number(e.target.value) / 100;
-  renderWmPreview();
-});
-document.getElementById("wmRotate").addEventListener("input", (e) => {
-  watermarkConfig.rotateDeg = Number(e.target.value);
-  renderWmPreview();
-});
-
-function updateBumperFromPointer(e) {
-  const rect = wmCanvas.getBoundingClientRect();
-  const xPct = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
-  const yPct = Math.min(1, Math.max(0, (e.clientY - rect.top) / rect.height));
-  watermarkConfig.offsetX = xPct;
-  watermarkConfig.offsetY = yPct;
-  watermarkConfig.position = "custom";
-  document.getElementById("wmPosition").value = "custom";
-  document.getElementById("wmOffsetX").value = String(Math.round(xPct * 100));
-  document.getElementById("wmOffsetY").value = String(Math.round(yPct * 100));
-  renderWmPreview();
-}
-
-wmCanvas.addEventListener("pointerdown", (e) => {
-  isDraggingBumper = true;
-  wmCanvas.setPointerCapture(e.pointerId);
-  wmCanvas.style.cursor = "grabbing";
-  updateBumperFromPointer(e);
-});
-wmCanvas.addEventListener("pointermove", (e) => {
-  if (!isDraggingBumper) return;
-  updateBumperFromPointer(e);
-});
-wmCanvas.addEventListener("pointerup", () => {
-  isDraggingBumper = false;
-  wmCanvas.style.cursor = "grab";
-});
-
-syncDriveTargetLabel();
-renderWmPreview();
-})
+    wmCanvas.addEventListener("pointerdown", (e) => {
+      isDraggingBumper = true;
+      wmCanvas.setPointerCapture(e.pointerId);
+      wmCanvas.style.cursor = "grabbing";
+      updateBumperFromPointer(e);
+    });
+    wmCanvas.addEventListener("pointermove", (e) => {
+      if (!isDraggingBumper) return;
+      updateBumperFromPointer(e);
+    });
+    wmCanvas.addEventListener("pointerup", () => {
+      isDraggingBumper = false;
+      wmCanvas.style.cursor = "grab";
+    });
 
     // Auto-Watch Folder (File System Access API)
     document.getElementById("watchFolderBtn").addEventListener("click", async () => {
@@ -971,13 +1172,13 @@ renderWmPreview();
       } catch {}
     });
 
-    // Optional remote load via Google Apps Script
+    // Remote load via Google Apps Script
     async function loadRemoteAlbum() {
       if (!API_URL) return;
       try {
-        const res = await fetch(`${API_URL}?action=list&album=${encodeURIComponent(albumCode)}`);
+        const res = await fetch(`${API_URL}?action=list&album=${encodeURIComponent(activeAlbumFolder)}`);
         const data = await res.json();
-        if (Array.isArray(data.photos) && data.photos.length) {
+        if (data.ok && Array.isArray(data.photos)) {
           photos = data.photos;
           renderGallery();
         }
@@ -985,6 +1186,9 @@ renderWmPreview();
     }
 
     renderBrandDetail("sony");
+    syncBumperInputs();
+    syncDriveTargetLabel();
+    renderWmPreview();
     renderGallery();
     loadRemoteAlbum();
   </script>
