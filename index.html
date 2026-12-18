@@ -180,6 +180,15 @@
       border-color: var(--accent);
       font-weight: 600;
     }
+    .search-input {
+      padding: 7px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 13px;
+      min-width: 190px;
+    }
     .count-label { font-size: 13px; color: var(--muted); }
 
     /* Gallery Grid */
@@ -236,6 +245,7 @@
       overflow: hidden;
       text-overflow: ellipsis;
     }
+    .card-actions { display: flex; gap: 6px; align-items: center; flex-shrink: 0; }
     .dl-link {
       font-size: 12px;
       font-weight: 600;
@@ -247,6 +257,16 @@
       flex-shrink: 0;
     }
     .dl-link:hover { background: rgba(229, 192, 123, 0.18); }
+    .del-btn {
+      font-size: 12px;
+      font-weight: 600;
+      color: #fca5a5;
+      padding: 4px 8px;
+      border-radius: 6px;
+      border: 1px solid rgba(248, 113, 113, 0.35);
+      background: rgba(248, 113, 113, 0.1);
+    }
+    .del-btn:hover { background: rgba(248, 113, 113, 0.22); }
 
     .empty-state {
       grid-column: 1 / -1;
@@ -382,7 +402,7 @@
         </div>
       </div>
       <div class="actions">
-        <label class="btn btn-accent">
+        <label class="btn btn-accent" id="guestUploadBtn">
           + Upload Tamu
           <input id="guestUpload" type="file" accept="image/*" multiple />
         </label>
@@ -429,7 +449,10 @@
         <button class="filter-btn" data-cat="Self Photo" type="button">Self Photo</button>
         <button class="filter-btn" data-cat="Upload Tamu" type="button">Upload Tamu</button>
       </div>
-      <div class="count-label" id="photoCount">0 foto</div>
+      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;">
+        <input class="search-input" id="searchInput" type="search" placeholder="Cari nama foto..." />
+        <div class="count-label" id="photoCount">0 foto</div>
+      </div>
     </div>
 
     <!-- Bumper / Watermark & Folder Upload -->
@@ -564,7 +587,7 @@
   <!-- QR Modal -->
   <div class="modal" id="qrModal" role="dialog" aria-modal="true" aria-label="QR Code Album">
     <div class="qr-box">
-      <h2 style="font-size:16px;">Bagikan Album</h2>
+      <h2 style="font-size:16px;">Bagikan Album (Lihat Saja)</h2>
       <img id="qrImg" alt="QR Code Album" />
       <div class="link-preview" id="albumUrlText"></div>
       <div style="display:flex;gap:8px;justify-content:center;">
@@ -575,11 +598,33 @@
   </div>
 
   <script>
-    const API_URL = "https://script.google.com/macros/s/AKfycbzchjY0rh5SOE7Eh6zVHe0xYwx3ogvSYNWb_-mPgO5GLLs_hf13KD3HZUL4aX0KsDIISw/exec";
+    const API_URL = "https://script.google.com/macros/s/AKfycbx8rl8OSJzb9_Kv6lkBt_WKFmHYzK6shvsffz8uvQPOrG2qStyuF1Z9vAxL5AcZW5LbMQ/exec";
+    const DELETE_KEY = "SORIA-ADMIN-2026";
     const params = new URLSearchParams(location.search);
     const albumCode = params.get("album") || "DEMO-SORIA";
+    const isGuestView = params.get("view") === "guest" || params.get("view") === "1";
     let activeAlbumFolder = albumCode;
+    let searchQuery = "";
+    let lastShareUrl = location.href;
     document.getElementById("albumLabel").textContent = `Album: ${activeAlbumFolder}`;
+
+    function getGuestShareUrl() {
+      const url = new URL(location.href);
+      url.searchParams.set("album", activeAlbumFolder);
+      url.searchParams.set("view", "guest");
+      return url.toString();
+    }
+
+    function applyGuestViewMode() {
+      if (!isGuestView) return;
+      document.querySelectorAll(".tether-hub, #toggleTetherBtn, #guestUploadBtn").forEach(el => {
+        el.style.display = "none";
+      });
+      const badge = document.createElement("span");
+      badge.className = "status-text";
+      badge.textContent = "Mode Lihat Saja";
+      document.querySelector(".brand-meta")?.append(" · ", badge);
+    }
 
     const cameraProfiles = {
       sony: {
@@ -820,15 +865,18 @@
     }
 
     function renderGallery() {
-      filteredPhotos = activeCategory === "Semua"
-        ? photos
-        : photos.filter(p => p.category === activeCategory);
+      const q = searchQuery.trim().toLowerCase();
+      filteredPhotos = photos.filter(p => {
+        const matchCat = activeCategory === "Semua" || p.category === activeCategory;
+        const matchName = !q || stripExt(p.name).toLowerCase().includes(q) || p.name.toLowerCase().includes(q);
+        return matchCat && matchName;
+      });
 
       document.getElementById("photoCount").textContent = `${filteredPhotos.length} foto`;
       const el = document.getElementById("gallery");
 
       if (!filteredPhotos.length) {
-        el.innerHTML = `<div class="empty-state">Belum ada foto di kategori <strong>${activeCategory}</strong>.</div>`;
+        el.innerHTML = `<div class="empty-state">Tidak ada foto yang cocok dengan filter <strong>${activeCategory}</strong>.</div>`;
         return;
       }
 
@@ -840,10 +888,44 @@
           </div>
           <div class="card-footer">
             <span class="filename" title="${p.name}">${stripExt(p.name)}</span>
-            <a class="dl-link" href="${p.downloadUrl || p.url}" download="${p.name}" target="_blank" rel="noopener">Unduh</a>
+            <div class="card-actions">
+              <a class="dl-link" href="${p.downloadUrl || p.url}" download="${p.name}" target="_blank" rel="noopener">Unduh</a>
+              ${isGuestView ? "" : `<button class="del-btn" type="button" onclick="deletePhoto(${idx})">Hapus</button>`}
+            </div>
           </div>
         </article>
       `).join("");
+    }
+
+    async function deletePhoto(index) {
+      const target = filteredPhotos[index];
+      if (!target) return;
+      if (!confirm(`Hapus foto "${stripExt(target.name)}"?`)) return;
+
+      if (API_URL && target.id) {
+        try {
+          const res = await fetch(API_URL, {
+            method: "POST",
+            body: JSON.stringify({
+              action: "delete",
+              id: target.id,
+              deleteKey: DELETE_KEY
+            })
+          });
+          const result = await res.json();
+          if (!result.ok) {
+            alert(result.error || "Gagal menghapus foto di Google Drive.");
+            return;
+          }
+        } catch (err) {
+          alert(`Error hapus di Drive: ${err.message}`);
+          return;
+        }
+      }
+
+      photos = photos.filter(p => p !== target);
+      closeLightbox();
+      renderGallery();
     }
 
     function openLightbox(index) {
@@ -892,6 +974,11 @@
       document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
       btn.classList.add("active");
       activeCategory = btn.dataset.cat;
+      renderGallery();
+    });
+
+    document.getElementById("searchInput").addEventListener("input", (e) => {
+      searchQuery = e.target.value;
       renderGallery();
     });
 
@@ -1176,111 +1263,4 @@
       const statusEl = document.getElementById("watchStatus");
       const dotEl = document.getElementById("watchDot");
       if (!("showDirectoryPicker" in window)) {
-        statusEl.textContent = "Browser ini tidak mendukung Auto-Watch (gunakan Chrome/Edge via HTTPS atau localhost).";
-        return;
-      }
-      try {
-        const dirHandle = await window.showDirectoryPicker({ mode: "read" });
-        if (watchTimer) clearInterval(watchTimer);
-        dotEl.classList.add("active");
-        statusEl.textContent = `Memantau folder: ${dirHandle.name}`;
-
-        const scan = async () => {
-          let added = 0;
-          for await (const [name, handle] of dirHandle.entries()) {
-            if (handle.kind !== "file") continue;
-            if (!/\.(jpe?g|png|webp)$/i.test(name)) continue;
-            if (knownFiles.has(name)) continue;
-
-            const file = await handle.getFile();
-            if (file.size === 0) continue;
-            knownFiles.add(name);
-
-            await uploadTetherFileToDrive(file);
-            added++;
-          }
-          if (added > 0) renderGallery();
-        };
-
-        await scan();
-        watchTimer = setInterval(scan, 2500);
-      } catch (err) {
-        statusEl.textContent = "Pemilihan folder dibatalkan.";
-      }
-    });
-
-    // Simulate Incoming Tether Shot
-    document.getElementById("simulateShotBtn").addEventListener("click", () => {
-      const urlList = [
-        "https://images.unsplash.com/photo-1522673607200-164d1b6ce486?w=1200",
-        "https://images.unsplash.com/photo-1519225421980-715cb0215aed?w=1200",
-        "https://images.unsplash.com/photo-1529636798458-92182e662485?w=1200"
-      ];
-      const num = String(simCounter++).padStart(3, "0");
-      photos.unshift({
-        name: `TETHER_${num}.JPG`,
-        category: "Soria Photocinema",
-        url: urlList[(simCounter - 2) % urlList.length]
-      });
-      document.getElementById("watchDot").classList.add("active");
-      document.getElementById("watchStatus").textContent = `Jepretan baru masuk: TETHER_${num}`;
-      renderGallery();
-    });
-
-    // Lightbox events
-    document.getElementById("lbClose").addEventListener("click", closeLightbox);
-    document.getElementById("lbPrev").addEventListener("click", () => stepLightbox(-1));
-    document.getElementById("lbNext").addEventListener("click", () => stepLightbox(1));
-    document.getElementById("lightboxModal").addEventListener("click", (e) => {
-      if (e.target.id === "lightboxModal") closeLightbox();
-    });
-    document.addEventListener("keydown", (e) => {
-      if (!document.getElementById("lightboxModal").classList.contains("open")) return;
-      if (e.key === "Escape") closeLightbox();
-      if (e.key === "ArrowLeft") stepLightbox(-1);
-      if (e.key === "ArrowRight") stepLightbox(1);
-    });
-
-    // QR Modal
-    document.getElementById("openQrBtn").addEventListener("click", () => {
-      const url = location.href;
-      document.getElementById("albumUrlText").textContent = url;
-      document.getElementById("qrImg").src = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(url)}`;
-      document.getElementById("qrModal").classList.add("open");
-    });
-    document.getElementById("qrClose").addEventListener("click", () => {
-      document.getElementById("qrModal").classList.remove("open");
-    });
-    document.getElementById("qrModal").addEventListener("click", (e) => {
-      if (e.target.id === "qrModal") document.getElementById("qrModal").classList.remove("open");
-    });
-    document.getElementById("copyLinkBtn").addEventListener("click", async () => {
-      try {
-        await navigator.clipboard.writeText(location.href);
-        document.getElementById("copyLinkBtn").textContent = "Tersalin!";
-        setTimeout(() => (document.getElementById("copyLinkBtn").textContent = "Salin Tautan"), 1500);
-      } catch {}
-    });
-
-    // Remote load via Google Apps Script
-    async function loadRemoteAlbum() {
-      if (!API_URL) return;
-      try {
-        const res = await fetch(`${API_URL}?action=list&album=${encodeURIComponent(activeAlbumFolder)}`);
-        const data = await res.json();
-        if (data.ok && Array.isArray(data.photos)) {
-          photos = data.photos;
-          renderGallery();
-        }
-      } catch {}
-    }
-
-    renderBrandDetail("sony");
-    syncBumperInputs();
-    syncDriveTargetLabel();
-    renderWmPreview();
-    renderGallery();
-    loadRemoteAlbum();
-  </script>
-</body>
-</html>
+        statusEl.textContent = "Browser ini tidak mendukung Auto-Watch (gunakan Chrome/
