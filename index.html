@@ -487,8 +487,19 @@
           </div>
 
           <div class="info-card">
-            <h3>Ukuran, Transparansi &amp; Koordinat</h3>
+            <h3>Ukuran, Kompresi &amp; Koordinat</h3>
             <div style="display:grid;gap:7px;margin-top:6px;font-size:12px;color:var(--muted);">
+              <label>Max Sisi (px): <span id="wmMaxDimVal">2048</span>
+                <select id="wmMaxDim" class="btn" style="width:100%;margin-top:3px;padding:5px 8px;">
+                  <option value="1600">1600 px (Cepat / Event)</option>
+                  <option value="2048" selected>2048 px (Seimbang)</option>
+                  <option value="3000">3000 px (Detail Tinggi)</option>
+                  <option value="0">Asli (Tanpa Resize)</option>
+                </select>
+              </label>
+              <label>Kualitas JPEG: <span id="wmQualityVal">82%</span>
+                <input id="wmQuality" type="range" min="0.5" max="0.95" step="0.02" value="0.82" />
+              </label>
               <label>Skala Bumper: <span id="wmScaleVal">18%</span>
                 <input id="wmScale" type="range" min="0.08" max="0.45" step="0.01" value="0.18" />
               </label>
@@ -644,6 +655,8 @@
       logoImg: null,
       position: "bottom-right",
       fitMode: "contain",
+      maxDimension: 2048,
+      quality: 0.82,
       scale: 0.18,
       opacity: 0.55,
       offsetX: 0.95,
@@ -764,15 +777,30 @@
 
     async function applyWatermarkToFile(file, cfg) {
       const bitmap = await createImageBitmap(file);
-      const canvas = document.createElement("canvas");
-      canvas.width = bitmap.width;
-      canvas.height = bitmap.height;
-      const ctx = canvas.getContext("2d");
-      ctx.drawImage(bitmap, 0, 0);
-      drawWatermark(ctx, canvas.width, canvas.height, cfg);
+      const maxDim = Number(cfg.maxDimension) || 0;
+      let targetW = bitmap.width;
+      let targetH = bitmap.height;
 
-      const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.9));
-      return new File([blob], file.name.replace(/\.[^/.]+$/, ".jpg"), { type: "image/jpeg" });
+      if (maxDim > 0 && Math.max(targetW, targetH) > maxDim) {
+        const ratio = maxDim / Math.max(targetW, targetH);
+        targetW = Math.round(targetW * ratio);
+        targetH = Math.round(targetH * ratio);
+      }
+
+      const canvas = document.createElement("canvas");
+      canvas.width = targetW;
+      canvas.height = targetH;
+      const ctx = canvas.getContext("2d");
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(bitmap, 0, 0, targetW, targetH);
+      drawWatermark(ctx, targetW, targetH, cfg);
+      bitmap.close?.();
+
+      const quality = Math.min(0.95, Math.max(0.4, Number(cfg.quality) || 0.82));
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", quality));
+      const cleanName = file.name.replace(/\.[^/.]+$/, ".jpg");
+      return new File([blob], cleanName, { type: "image/jpeg" });
     }
 
     function renderBrandDetail(brandKey) {
@@ -932,6 +960,8 @@
     function syncBumperInputs() {
       document.getElementById("wmEnabled").checked = watermarkConfig.enabled;
       document.getElementById("wmFitMode").value = watermarkConfig.fitMode;
+      document.getElementById("wmMaxDim").value = String(watermarkConfig.maxDimension);
+      document.getElementById("wmQuality").value = String(watermarkConfig.quality);
       document.getElementById("wmPosition").value = watermarkConfig.position;
       document.getElementById("wmText").value = watermarkConfig.text;
       document.getElementById("wmScale").value = String(watermarkConfig.scale);
@@ -958,6 +988,9 @@
 
       drawWatermark(wmCtx, w, h, watermarkConfig);
 
+      document.getElementById("wmMaxDimVal").textContent =
+        watermarkConfig.maxDimension === 0 ? "Asli" : String(watermarkConfig.maxDimension);
+      document.getElementById("wmQualityVal").textContent = `${Math.round(watermarkConfig.quality * 100)}%`;
       document.getElementById("wmScaleVal").textContent = `${Math.round(watermarkConfig.scale * 100)}%`;
       document.getElementById("wmOpacityVal").textContent = `${Math.round(watermarkConfig.opacity * 100)}%`;
       document.getElementById("wmXVal").textContent = `${Math.round(watermarkConfig.offsetX * 100)}%`;
@@ -987,6 +1020,14 @@
     });
     document.getElementById("wmFitMode").addEventListener("change", (e) => {
       watermarkConfig.fitMode = e.target.value;
+      renderWmPreview();
+    });
+    document.getElementById("wmMaxDim").addEventListener("change", (e) => {
+      watermarkConfig.maxDimension = Number(e.target.value);
+      renderWmPreview();
+    });
+    document.getElementById("wmQuality").addEventListener("input", (e) => {
+      watermarkConfig.quality = parseFloat(e.target.value);
       renderWmPreview();
     });
     document.getElementById("wmPosition").addEventListener("change", (e) => {
@@ -1042,6 +1083,8 @@
         logoImg: null,
         position: "bottom-right",
         fitMode: "contain",
+        maxDimension: 2048,
+        quality: 0.82,
         scale: 0.18,
         opacity: 0.55,
         offsetX: 0.95,
