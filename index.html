@@ -2094,23 +2094,31 @@
         if (watchTimer) clearInterval(watchTimer);
         knownFiles.clear();
         dotEl.classList.add("active");
-        statusEl.textContent = `Memantau folder (3 foto terakhir): ${dirHandle.name}`;
+        statusEl.textContent = `Baseline siap: ${dirHandle.name}`;
 
-        const scan = async () => {
-          const candidates = [];
+        const collectImageFiles = async () => {
+          const files = [];
           for await (const [name, handle] of dirHandle.entries()) {
             if (handle.kind !== "file") continue;
             if (!/\.(jpe?g|png|webp)$/i.test(name)) continue;
-            candidates.push({ name, handle });
+            files.push({ name, handle });
           }
+          return files;
+        };
 
-          const latestThree = candidates
-            .sort((a, b) => compareNaturalDesc(a.name, b.name))
-            .slice(0, 3);
+        // 1. Baseline awal: catat file yang sudah ada tanpa mengunggah
+        const initialFiles = await collectImageFiles();
+        for (const { name } of initialFiles) {
+          knownFiles.add(name);
+        }
+        statusEl.textContent = `Memantau file baru: ${dirHandle.name}`;
 
+        // 2. Pantau berkala: upload semua file baru yang masuk
+        const scanNewFiles = async () => {
+          const currentFiles = await collectImageFiles();
           let added = 0;
-          for (let i = 0; i < latestThree.length; i++) {
-            const { name, handle } = latestThree[i];
+
+          for (const { name, handle } of currentFiles) {
             if (knownFiles.has(name)) continue;
             const file = await handle.getFile();
             if (!file.size) continue;
@@ -2121,8 +2129,7 @@
           if (added > 0) renderGallery();
         };
 
-        await scan();
-        watchTimer = setInterval(scan, 2500);
+        watchTimer = setInterval(scanNewFiles, 2500);
       } catch {
         statusEl.textContent = "Pemilihan folder dibatalkan.";
       }
