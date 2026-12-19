@@ -252,6 +252,7 @@
     .status-processing { color: var(--warn); background: rgba(251,191,36,0.12); border-color: rgba(251,191,36,0.35); }
     .status-uploading { color: #60a5fa; background: rgba(96,165,250,0.12); border-color: rgba(96,165,250,0.35); }
     .status-done { color: var(--ok); background: rgba(52,211,153,0.12); border-color: rgba(52,211,153,0.35); }
+    .status-skipped { color: var(--accent); background: rgba(229,192,123,0.14); border-color: rgba(229,192,123,0.4); }
     .status-error { color: var(--danger); background: rgba(248,113,113,0.12); border-color: rgba(248,113,113,0.35); }
 
     /* Surface Panels */
@@ -823,7 +824,7 @@
         </div>
       </div>
 
-      <!-- Status Antrean Upload (Diterima -> Diproses -> Mengunggah -> Terunggah) -->
+      <!-- Status Antrean Upload -->
       <div class="upload-queue-panel hidden" id="uploadQueuePanel">
         <div class="upload-queue-head">
           <span id="uploadQueueSummary">Status Upload Foto</span>
@@ -1101,7 +1102,7 @@
   </div>
 
   <script>
-    const API_URL = "https://script.google.com/macros/s/AKfycbxDKSkaWkr3B514IxZvSukx1bxbMMEMfKiw0rYxExCZMBq_f3qFP8DGQbaPuu6eolM7iA/exec";
+    const API_URL = "https://script.google.com/macros/s/AKfycbyCRJ8VYuOMTyZsPwrMpgTYjcb_MZoQiu76kSivjPz8NTWFg6hQLFUx7XxVsrsy6HvWrA/exec";
     const DELETE_KEY = "SORIA-ADMIN-2026";
     const LOCKED_RECOVERY_EMAIL = "soriaphotocinema@gmail.com";
     const SESSION_UNLOCK_KEY = "SORIA_PHOTOSHARE_UNLOCKED";
@@ -1153,7 +1154,6 @@
       nikon: { title: "Nikon Z / DSLR", steps: ["Buka Nikon Camera Control / NX Tether.", "Arahkan output ke folder lokal.", "Klik Auto-Watch Folder di atas."] }
     };
 
-    // Upload Queue Helpers (Diterima -> Memproses -> Mengunggah -> Terunggah)
     function addQueueItem(name, statusText = "Diterima", state = "received") {
       const id = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
       uploadQueue.unshift({ id, name, statusText, state });
@@ -1186,12 +1186,10 @@
         return;
       }
 
-      // Tampilkan selama ada file yang sedang diproses/diunggah
       if (activeItems.length > 0) {
         clearTimeout(queueHideTimer);
         panel.classList.remove("hidden");
       } else {
-        // Semua sudah selesai/gagal: beri jeda singkat lalu sembunyikan & bersihkan
         clearTimeout(queueHideTimer);
         queueHideTimer = setTimeout(() => {
           const stillActive = uploadQueue.some(
@@ -1202,13 +1200,14 @@
             panel.classList.add("hidden");
             list.innerHTML = "";
           }
-        }, 4000);
+        }, 4500);
       }
 
       const doneCount = uploadQueue.filter((q) => q.state === "done").length;
+      const skippedCount = uploadQueue.filter((q) => q.state === "skipped").length;
       const errCount = uploadQueue.filter((q) => q.state === "error").length;
       const pendingCount = activeItems.length;
-      summary.textContent = `Status Foto: ${doneCount} terunggah · ${pendingCount} proses${errCount ? ` · ${errCount} gagal` : ""}`;
+      summary.textContent = `Status Foto: ${doneCount} terunggah · ${skippedCount} duplikat · ${pendingCount} proses${errCount ? ` · ${errCount} gagal` : ""}`;
 
       list.innerHTML = uploadQueue.slice(0, 20).map((q) => `
         <div class="upload-item">
@@ -1220,12 +1219,27 @@
 
     document.getElementById("clearQueueBtn").addEventListener("click", () => {
       for (let i = uploadQueue.length - 1; i >= 0; i--) {
-        if (uploadQueue[i].state === "done" || uploadQueue[i].state === "error") uploadQueue.splice(i, 1);
+        if (uploadQueue[i].state === "done" || uploadQueue[i].state === "skipped" || uploadQueue[i].state === "error") {
+          uploadQueue.splice(i, 1);
+        }
       }
       renderUploadQueue();
     });
 
-    // Main Menu Navigation Tabs
+    function mergePhotoIfNew(photo) {
+      if (!photo) return;
+      const pid = String(photo.id || photo.fileId || "");
+      const pname = String(photo.fileName || photo.name || "");
+      const exists = photos.some((p) => {
+        const eid = String(p.id || p.fileId || "");
+        const ename = String(p.fileName || p.name || "");
+        return (pid && eid === pid) || (pname && ename.toLowerCase() === pname.toLowerCase() && (p.category || "") === (photo.category || ""));
+      });
+      if (!exists) {
+        photos.unshift(photo);
+      }
+    }
+
     document.getElementById("mainMenuNav").addEventListener("click", (e) => {
       const btn = e.target.closest(".menu-tab");
       if (!btn) return;
@@ -1269,7 +1283,7 @@
         </div>
         <div class="info-card">
           <h3>Status Upload Otomatis</h3>
-          <p class="status-text">Setiap foto baru yang masuk ke folder tether akan otomatis diberi bumper aktif dan diunggah ke Google Drive.</p>
+          <p class="status-text">Setiap foto baru yang masuk ke folder tether akan otomatis diberi bumper aktif dan diunggah ke Google Drive (duplikat subfolder dilewati otomatis).</p>
         </div>
       `;
     }
@@ -1295,11 +1309,11 @@
         const badge = p.category || "Album";
         const fileId = p.id || p.fileId || "";
         const deleteBtnHtml = !isGuestView
-          ? `<button class="del-btn" type="button" onclick="deletePhoto('${fileId}', '${encodeURIComponent(name)}')">Hapus</button>`
+          ? `<button class="del-btn" type="button" data-del-id="${encodeURIComponent(fileId)}" data-del-name="${encodeURIComponent(name)}">Hapus</button>`
           : "";
         return `
           <div class="card">
-            <div class="card-media" onclick="openLightbox(${idx})">
+            <div class="card-media" data-lb-index="${idx}">
               <img src="${src}" alt="${name}" loading="lazy" />
               <span class="badge">${badge}</span>
             </div>
@@ -1315,10 +1329,24 @@
       }).join("");
     }
 
-    async function deletePhoto(fileId, encodedName) {
+    document.getElementById("gallery").addEventListener("click", (e) => {
+      const media = e.target.closest(".card-media");
+      if (media) {
+        openLightbox(Number(media.dataset.lbIndex));
+        return;
+      }
+      const delBtn = e.target.closest(".del-btn");
+      if (delBtn) {
+        deletePhoto(
+          decodeURIComponent(delBtn.dataset.delId || ""),
+          decodeURIComponent(delBtn.dataset.delName || "")
+        );
+      }
+    });
+
+    async function deletePhoto(fileId, name) {
       if (isGuestView) return;
-      const name = decodeURIComponent(encodedName || "foto ini");
-      if (!confirm(`Hapus "${name}" dari album?`)) return;
+      if (!confirm(`Hapus "${name || "foto ini"}" dari album?`)) return;
 
       const idx = photos.findIndex((p) => (p.id || p.fileId || "") === fileId && (p.fileName || p.name || "") === name);
       if (idx === -1 && fileId) {
@@ -1962,7 +1990,7 @@
     wmCanvas.addEventListener("pointermove", (e) => { if (isDraggingBumper) updateBumperFromPointer(e); });
     wmCanvas.addEventListener("pointerup", () => { isDraggingBumper = false; });
 
-    // Upload Tamu dengan status real-time
+    // Upload Tamu dengan dukungan status duplikat dari Code.gs
     document.getElementById("guestUpload").addEventListener("change", async (e) => {
       const files = [...e.target.files];
       if (!files.length || isUploading) return;
@@ -1986,8 +2014,13 @@
               })
             });
             const result = await res.json();
-            if (result.ok && result.photo) {
-              photos.unshift(result.photo);
+            if (result.ok && result.duplicate) {
+              updateQueueItem(qId, "Sudah ada di Drive", "skipped");
+              if (result.photo) mergePhotoIfNew(result.photo);
+              lastPhotoSignature = getPhotoSignature(photos);
+              renderGallery();
+            } else if (result.ok && result.photo) {
+              mergePhotoIfNew(result.photo);
               lastPhotoSignature = getPhotoSignature(photos);
               updateQueueItem(qId, "Terunggah", "done");
               renderGallery();
@@ -2024,8 +2057,13 @@
           })
         });
         const result = await res.json();
-        if (result.ok && result.photo) {
-          photos.unshift({ ...result.photo, category: "Tether" });
+        if (result.ok && result.duplicate) {
+          statusEl.textContent = `Duplikat dilewati: ${file.name}`;
+          updateQueueItem(qId, "Sudah ada di Drive", "skipped");
+          if (result.photo) mergePhotoIfNew({ ...result.photo, category: "Tether" });
+          lastPhotoSignature = getPhotoSignature(photos);
+        } else if (result.ok && result.photo) {
+          mergePhotoIfNew({ ...result.photo, category: "Tether" });
           lastPhotoSignature = getPhotoSignature(photos);
           statusEl.textContent = `Terkirim ke Drive: ${file.name}`;
           updateQueueItem(qId, "Terunggah", "done");
