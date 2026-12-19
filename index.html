@@ -2075,6 +2075,13 @@
       } finally { uploadingFiles.delete(key); }
     }
 
+    function compareNaturalDesc(a, b) {
+      return String(b).localeCompare(String(a), undefined, {
+        numeric: true,
+        sensitivity: "base"
+      });
+    }
+
     document.getElementById("watchFolderBtn").addEventListener("click", async () => {
       const statusEl = document.getElementById("watchStatus");
       const dotEl = document.getElementById("watchDot");
@@ -2085,12 +2092,26 @@
       try {
         const dirHandle = await window.showDirectoryPicker({ mode: "read" });
         if (watchTimer) clearInterval(watchTimer);
+        knownFiles.clear();
         dotEl.classList.add("active");
-        statusEl.textContent = `Memantau folder: ${dirHandle.name}`;
+        statusEl.textContent = `Memantau folder (3 foto terakhir): ${dirHandle.name}`;
+
         const scan = async () => {
-          let added = 0;
+          const candidates = [];
           for await (const [name, handle] of dirHandle.entries()) {
-            if (handle.kind !== "file" || !/\.(jpe?g|png|webp)$/i.test(name) || knownFiles.has(name)) continue;
+            if (handle.kind !== "file") continue;
+            if (!/\.(jpe?g|png|webp)$/i.test(name)) continue;
+            candidates.push({ name, handle });
+          }
+
+          const latestThree = candidates
+            .sort((a, b) => compareNaturalDesc(a.name, b.name))
+            .slice(0, 3);
+
+          let added = 0;
+          for (let i = 0; i < latestThree.length; i++) {
+            const { name, handle } = latestThree[i];
+            if (knownFiles.has(name)) continue;
             const file = await handle.getFile();
             if (!file.size) continue;
             knownFiles.add(name);
@@ -2099,11 +2120,14 @@
           }
           if (added > 0) renderGallery();
         };
+
         await scan();
         watchTimer = setInterval(scan, 2500);
-      } catch { statusEl.textContent = "Pemilihan folder dibatalkan."; }
+      } catch {
+        statusEl.textContent = "Pemilihan folder dibatalkan.";
+      }
     });
-
+    
     document.getElementById("brandTabs").addEventListener("click", (e) => {
       const btn = e.target.closest(".tab-btn");
       if (!btn) return;
