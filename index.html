@@ -800,6 +800,9 @@
       <button class="menu-tab active" data-view="gallery" type="button">
         Galeri Album <span class="menu-pill" id="navPhotoCount">0</span>
       </button>
+      <button class="menu-tab" data-view="projects" type="button">
+        Project <span class="menu-pill" id="navProjectCount">0</span>
+      </button>
       <button class="menu-tab" data-view="bumper-studio" type="button">
         Bumper Studio <span class="menu-pill">NEW</span>
       </button>
@@ -836,7 +839,41 @@
       <div class="gallery" id="gallery"></div>
     </section>
 
-    <!-- VIEW 2: Bumper Studio Menu -->
+    <!-- VIEW 2: Manajemen Project -->
+    <section class="view-section hidden" id="view-projects" aria-label="Manajemen Project">
+      <div class="studio-grid">
+        <div class="studio-panel">
+          <h3>Tambah / Edit Project</h3>
+          <form id="projectForm" style="display:grid;gap:10px;">
+            <input type="hidden" id="projEditId" />
+            <input class="field-input" id="projName" type="text" placeholder="Nama Project (cth: Raka & Nadia - Akad)" required />
+            <select class="field-input" id="projDivision">
+              <option value="Soria Photocinema">Soria Photocinema</option>
+              <option value="Soria Studio Self Photo">Soria Studio Self Photo</option>
+              <option value="SORIA.GRAD">SORIA.GRAD</option>
+            </select>
+            <input class="field-input" id="projAlbumCode" type="text" placeholder="Kode Album (cth: RAKA-NADIA)" />
+            <input class="field-input" id="projFolderInput" type="text" placeholder="Link atau ID Folder Google Drive" required />
+            <input class="field-input" id="projDate" type="date" />
+            <div style="display:flex;gap:8px;">
+              <button class="btn btn-accent" type="submit" style="flex:1;justify-content:center;">Simpan Project</button>
+              <button class="btn" id="projCancelEditBtn" type="button" style="display:none;">Batal</button>
+            </div>
+            <div class="msg-ok" id="projFeedback"></div>
+          </form>
+        </div>
+
+        <div class="studio-panel">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <h3>Daftar Project Tersimpan</h3>
+            <span class="status-text" id="projActiveLabel">Aktif: -</span>
+          </div>
+          <div id="projectList" style="display:grid;gap:10px;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: Bumper Studio Menu -->
     <section class="view-section hidden" id="view-bumper-studio" aria-label="Bumper Studio">
       <div class="studio-grid">
         <div class="studio-panel">
@@ -920,7 +957,7 @@
       </div>
     </section>
 
-    <!-- VIEW 3: Camera Tether Hub -->
+    <!-- VIEW 4: Camera Tether Hub -->
     <section class="view-section hidden" id="view-tether">
       <div class="tether-hub">
         <div class="tether-head">
@@ -945,7 +982,7 @@
       </div>
     </section>
 
-    <!-- VIEW 4: Bumper / Watermark Settings -->
+    <!-- VIEW 5: Bumper / Watermark Settings -->
     <section class="view-section hidden" id="view-watermark">
       <div class="tether-hub">
         <div class="tether-head">
@@ -1106,6 +1143,8 @@
     const DELETE_KEY = "SORIA-ADMIN-2026";
     const LOCKED_RECOVERY_EMAIL = "soriaphotocinema@gmail.com";
     const SESSION_UNLOCK_KEY = "SORIA_PHOTOSHARE_UNLOCKED";
+    const PROJECTS_STORAGE_KEY = "SORIA_PHOTOSHARE_PROJECTS_V1";
+    const ACTIVE_PROJECT_KEY = "SORIA_PHOTOSHARE_ACTIVE_PROJECT_ID";
 
     const params = new URLSearchParams(location.search);
     const albumCode = (params.get("album") || "").trim();
@@ -1126,6 +1165,8 @@
     let isFetchingAlbum = false;
     let lastPhotoSignature = "";
     let lastShareUrl = location.href;
+    let projects = [];
+    let activeProjectId = localStorage.getItem(ACTIVE_PROJECT_KEY) || "";
     const knownFiles = new Set();
     const uploadingFiles = new Set();
     const uploadQueue = [];
@@ -1240,20 +1281,208 @@
       }
     }
 
-    document.getElementById("mainMenuNav").addEventListener("click", (e) => {
-      const btn = e.target.closest(".menu-tab");
-      if (!btn) return;
-      const view = btn.dataset.view;
-      document.querySelectorAll(".menu-tab").forEach((b) => b.classList.toggle("active", b === btn));
-      document.querySelectorAll(".view-section").forEach((sec) => {
-        sec.classList.toggle("hidden", sec.id !== `view-${view}`);
+    const mainMenuNav = document.getElementById("mainMenuNav");
+    if (mainMenuNav) {
+      mainMenuNav.addEventListener("click", (e) => {
+        const btn = e.target.closest(".menu-tab");
+        if (!btn || !mainMenuNav.contains(btn)) return;
+        const view = (btn.dataset.view || "").trim();
+        if (!view) return;
+        document.querySelectorAll(".menu-tab").forEach((b) => b.classList.toggle("active", b === btn));
+        document.querySelectorAll(".view-section").forEach((sec) => {
+          sec.classList.toggle("hidden", sec.id !== `view-${view}`);
+        });
+        if (view === "bumper-studio" && typeof renderBumperStudio === "function") renderBumperStudio();
+        if (view === "watermark" && typeof renderWmPreview === "function") renderWmPreview();
       });
-    });
+    }
 
     function extractFolderIdClient(input) {
-      const match = String(input || "").match(/[-\w]{25,}/);
-      return match ? match[0] : "";
+      const raw = String(input || "").trim();
+      if (!raw) return "";
+      const folderMatch = raw.match(/\/folders\/([a-zA-Z0-9_-]+)/);
+      if (folderMatch) return folderMatch[1];
+      const queryMatch = raw.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+      if (queryMatch) return queryMatch[1];
+      const fallbackMatch = raw.match(/[-\w]{25,}/);
+      return fallbackMatch ? fallbackMatch[0] : "";
     }
+
+    function makeUniqueUploadName(fileName) {
+      const clean = String(fileName || "photo.jpg").trim();
+      const dot = clean.lastIndexOf(".");
+      const base = dot > 0 ? clean.slice(0, dot) : clean;
+      const ext = dot > 0 ? clean.slice(dot) : ".jpg";
+      const now = new Date();
+      const pad = (n) => String(n).padStart(2, "0");
+      const stamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+      const rand = Math.random().toString(36).slice(2, 5);
+      return `${base}_${stamp}_${rand}${ext}`;
+    }
+
+    /* Manajemen Project */
+    function saveProjects() {
+      localStorage.setItem(PROJECTS_STORAGE_KEY, JSON.stringify(projects));
+      if (activeProjectId) localStorage.setItem(ACTIVE_PROJECT_KEY, activeProjectId);
+    }
+
+    function loadProjects() {
+      try {
+        projects = JSON.parse(localStorage.getItem(PROJECTS_STORAGE_KEY) || "[]");
+        if (!Array.isArray(projects)) projects = [];
+      } catch {
+        projects = [];
+      }
+      if (!projects.length && initialFolderId) {
+        const seedId = `proj_${Date.now()}`;
+        projects = [{
+          id: seedId,
+          name: albumCode || `Album ${initialFolderId.slice(0, 6)}`,
+          division: "Soria Photocinema",
+          albumCode: albumCode || `FOLDER-${initialFolderId.slice(0, 6)}`,
+          folderId: initialFolderId,
+          date: ""
+        }];
+        activeProjectId = seedId;
+        saveProjects();
+      }
+      renderProjects();
+    }
+
+    function activateProject(projId, switchToGallery = true) {
+      const proj = projects.find((p) => p.id === projId);
+      if (!proj) return;
+      activeProjectId = proj.id;
+      saveProjects();
+
+      activeFolderId = proj.folderId;
+      activeAlbumFolder = proj.albumCode || proj.name;
+      lastPhotoSignature = "";
+
+      document.getElementById("driveLinkInput").value = proj.folderId;
+      document.getElementById("albumLabel").textContent = `Album: ${activeAlbumFolder}`;
+      document.getElementById("driveTargetInfo").textContent = `Target Drive ID: ${activeFolderId}`;
+      document.getElementById("bsClient").value = proj.name;
+      bsState.client = proj.name;
+      if (typeof renderBumperStudio === "function") renderBumperStudio();
+
+      renderProjects();
+      loadRemoteAlbum({ silent: false });
+
+      if (switchToGallery) {
+        document.querySelectorAll(".menu-tab").forEach((b) => b.classList.toggle("active", b.dataset.view === "gallery"));
+        document.querySelectorAll(".view-section").forEach((sec) => sec.classList.toggle("hidden", sec.id !== "view-gallery"));
+      }
+    }
+
+    function renderProjects() {
+      const listEl = document.getElementById("projectList");
+      const countEl = document.getElementById("navProjectCount");
+      const activeEl = document.getElementById("projActiveLabel");
+      if (!listEl) return;
+
+      if (countEl) countEl.textContent = String(projects.length);
+      const current = projects.find((p) => p.id === activeProjectId);
+      if (activeEl) activeEl.textContent = current ? `Aktif: ${current.name}` : "Aktif: Manual";
+
+      if (!projects.length) {
+        listEl.innerHTML = `<div class="empty-state" style="padding:24px;">Belum ada project tersimpan. Tambahkan di panel kiri.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = projects.map((p) => {
+        const isActive = p.id === activeProjectId;
+        return `
+          <div class="upload-item" style="flex-wrap:wrap;padding:12px;border-color:${isActive ? "var(--accent)" : "var(--border)"};">
+            <div style="display:grid;gap:3px;min-width:200px;flex:1;">
+              <strong style="font-size:13.5px;color:${isActive ? "var(--accent)" : "var(--text)"};">${p.name}</strong>
+              <span class="status-text">${p.division} · Kode: ${p.albumCode || "-"} · ${p.date || "Tanpa tanggal"}</span>
+              <span class="status-text" style="font-size:11px;">ID: ${p.folderId}</span>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button class="btn ${isActive ? "btn-accent" : ""}" type="button" data-proj-open="${p.id}">${isActive ? "Aktif" : "Buka"}</button>
+              <button class="btn" type="button" data-proj-edit="${p.id}">Edit</button>
+              <button class="del-btn" type="button" data-proj-del="${p.id}">Hapus</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    document.getElementById("projectForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const editId = document.getElementById("projEditId").value.trim();
+      const name = document.getElementById("projName").value.trim();
+      const division = document.getElementById("projDivision").value;
+      const albumCodeInput = document.getElementById("projAlbumCode").value.trim();
+      const folderId = extractFolderIdClient(document.getElementById("projFolderInput").value.trim());
+      const date = document.getElementById("projDate").value;
+      const fb = document.getElementById("projFeedback");
+
+      if (!name || !folderId) {
+        fb.textContent = "Nama project dan Link/ID Folder Drive valid wajib diisi.";
+        return;
+      }
+
+      if (editId) {
+        const idx = projects.findIndex((p) => p.id === editId);
+        if (idx >= 0) {
+          projects[idx] = { ...projects[idx], name, division, albumCode: albumCodeInput || projects[idx].albumCode, folderId, date };
+        }
+        document.getElementById("projEditId").value = "";
+        document.getElementById("projCancelEditBtn").style.display = "none";
+      } else {
+        const newProj = {
+          id: `proj_${Date.now()}`,
+          name,
+          division,
+          albumCode: albumCodeInput || name.toUpperCase().replace(/[^A-Z0-9]+/g, "-").slice(0, 20),
+          folderId,
+          date
+        };
+        projects.unshift(newProj);
+        activeProjectId = newProj.id;
+      }
+
+      saveProjects();
+      renderProjects();
+      e.target.reset();
+      fb.textContent = "Project tersimpan.";
+    });
+
+    document.getElementById("projCancelEditBtn").addEventListener("click", () => {
+      document.getElementById("projectForm").reset();
+      document.getElementById("projEditId").value = "";
+      document.getElementById("projCancelEditBtn").style.display = "none";
+    });
+
+    document.getElementById("projectList").addEventListener("click", (e) => {
+      const openId = e.target.closest("[data-proj-open]")?.dataset.projOpen;
+      if (openId) return activateProject(openId, true);
+
+      const editId = e.target.closest("[data-proj-edit]")?.dataset.projEdit;
+      if (editId) {
+        const p = projects.find((item) => item.id === editId);
+        if (!p) return;
+        document.getElementById("projEditId").value = p.id;
+        document.getElementById("projName").value = p.name;
+        document.getElementById("projDivision").value = p.division;
+        document.getElementById("projAlbumCode").value = p.albumCode || "";
+        document.getElementById("projFolderInput").value = p.folderId;
+        document.getElementById("projDate").value = p.date || "";
+        document.getElementById("projCancelEditBtn").style.display = "inline-flex";
+        return;
+      }
+
+      const delId = e.target.closest("[data-proj-del]")?.dataset.projDel;
+      if (delId) {
+        if (!confirm("Hapus project ini dari daftar?")) return;
+        projects = projects.filter((item) => item.id !== delId);
+        if (activeProjectId === delId) activeProjectId = projects[0]?.id || "";
+        saveProjects();
+        renderProjects();
+      }
+    });
 
     function fileToBase64(file) {
       return new Promise((resolve, reject) => {
@@ -1283,7 +1512,7 @@
         </div>
         <div class="info-card">
           <h3>Status Upload Otomatis</h3>
-          <p class="status-text">Setiap foto baru yang masuk ke folder tether akan otomatis diberi bumper aktif dan diunggah ke Google Drive (duplikat subfolder dilewati otomatis).</p>
+          <p class="status-text">Setelah terhubung, file yang sudah ada dijadikan baseline. Hanya file baru yang masuk ke folder yang diberi bumper dan diunggah ke Google Drive.</p>
         </div>
       `;
     }
@@ -2039,7 +2268,7 @@
     });
 
     async function uploadTetherFileToDrive(rawFile) {
-      const key = `${rawFile.name}_${rawFile.size}`;
+      const key = `${rawFile.name}_${rawFile.size}_${rawFile.lastModified}`;
       if (uploadingFiles.has(key)) return;
       uploadingFiles.add(key);
       const statusEl = document.getElementById("watchStatus");
@@ -2047,25 +2276,26 @@
       try {
         updateQueueItem(qId, watermarkConfig.enabled ? "Memproses bumper..." : "Menyiapkan...", "processing");
         const file = watermarkConfig.enabled ? await applyWatermarkToFile(rawFile, watermarkConfig) : rawFile;
+        const uploadName = makeUniqueUploadName(file.name);
         const base64Data = await fileToBase64(file);
         updateQueueItem(qId, "Mengunggah ke Drive...", "uploading");
         const res = await fetch(API_URL, {
           method: "POST",
           body: JSON.stringify({
             album: activeAlbumFolder, folderId: activeFolderId, subfolder: tetherSubfolder,
-            fileName: file.name, mimeType: file.type, base64Data
+            fileName: uploadName, mimeType: file.type, base64Data
           })
         });
         const result = await res.json();
         if (result.ok && result.duplicate) {
-          statusEl.textContent = `Duplikat dilewati: ${file.name}`;
+          statusEl.textContent = `Duplikat dilewati: ${uploadName}`;
           updateQueueItem(qId, "Sudah ada di Drive", "skipped");
           if (result.photo) mergePhotoIfNew({ ...result.photo, category: "Tether" });
           lastPhotoSignature = getPhotoSignature(photos);
         } else if (result.ok && result.photo) {
           mergePhotoIfNew({ ...result.photo, category: "Tether" });
           lastPhotoSignature = getPhotoSignature(photos);
-          statusEl.textContent = `Terkirim ke Drive: ${file.name}`;
+          statusEl.textContent = `Terkirim ke Drive: ${uploadName}`;
           updateQueueItem(qId, "Terunggah", "done");
         } else {
           updateQueueItem(qId, result.error || "Gagal unggah", "error");
@@ -2073,13 +2303,6 @@
       } catch {
         updateQueueItem(qId, "Gagal koneksi", "error");
       } finally { uploadingFiles.delete(key); }
-    }
-
-    function compareNaturalDesc(a, b) {
-      return String(b).localeCompare(String(a), undefined, {
-        numeric: true,
-        sensitivity: "base"
-      });
     }
 
     document.getElementById("watchFolderBtn").addEventListener("click", async () => {
@@ -2108,8 +2331,13 @@
 
         // 1. Baseline awal: catat file yang sudah ada tanpa mengunggah
         const initialFiles = await collectImageFiles();
-        for (const { name } of initialFiles) {
-          knownFiles.add(name);
+        for (const { name, handle } of initialFiles) {
+          try {
+            const file = await handle.getFile();
+            knownFiles.add(`${name}_${file.size}_${file.lastModified}`);
+          } catch {
+            knownFiles.add(name);
+          }
         }
         statusEl.textContent = `Memantau file baru: ${dirHandle.name}`;
 
@@ -2119,10 +2347,11 @@
           let added = 0;
 
           for (const { name, handle } of currentFiles) {
-            if (knownFiles.has(name)) continue;
             const file = await handle.getFile();
             if (!file.size) continue;
-            knownFiles.add(name);
+            const sig = `${name}_${file.size}_${file.lastModified}`;
+            if (knownFiles.has(sig)) continue;
+            knownFiles.add(sig);
             await uploadTetherFileToDrive(file);
             added++;
           }
@@ -2134,7 +2363,7 @@
         statusEl.textContent = "Pemilihan folder dibatalkan.";
       }
     });
-    
+
     document.getElementById("brandTabs").addEventListener("click", (e) => {
       const btn = e.target.closest(".tab-btn");
       if (!btn) return;
@@ -2278,6 +2507,7 @@
     });
 
     initLockScreen();
+    loadProjects();
     renderBrandDetail("sony");
     applyGuestViewMode();
     initGuestInstagramPopup();
